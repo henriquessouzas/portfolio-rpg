@@ -511,7 +511,7 @@ function PortfolioInner() {
                   </span>
                   <h2>
                     {t.explorationDiary.split('\n').map((line, i) => (
-                      <span key={i}>{line}{i === 0 && <br />}</span>
+                      <span key={i}>{i > 0 && ' '}{line}{i === 0 && <br />}</span>
                     ))}
                   </h2>
                   <div className="exploration-progress">
