@@ -5,7 +5,9 @@ import { profile, type Book } from '@/lib/portfolio-data';
 export type GithubBooksStatus = 'loading' | 'ready' | 'error';
 
 export function useGithubBooks() {
-  const [status, setStatus] = useState<GithubBooksStatus>('loading');
+  const [status, setStatus] = useState<GithubBooksStatus>(() =>
+    profile.github.trim() ? 'loading' : 'error',
+  );
   const [books, setBooks] = useState<Book[]>([]);
   const [stale, setStale] = useState(false);
 
@@ -44,14 +46,7 @@ export function useGithubBooks() {
       }
     }
 
-    if (!user) {
-      setStatus('error');
-      setBooks([]);
-      setStale(false);
-      return () => {
-        active = false;
-      };
-    }
+    if (!user) return;
 
     void (async () => {
       const snapshot = await loadSnapshot();

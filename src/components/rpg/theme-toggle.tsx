@@ -17,9 +17,9 @@ export function ThemeToggle() {
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const current = OPTIONS.findIndex((o) => o.value === theme);
-    let next = current;
-    if (e.key === 'ArrowRight') next = (current + 1) % OPTIONS.length;
-    else if (e.key === 'ArrowLeft') next = (current - 1 + OPTIONS.length) % OPTIONS.length;
+    let next: number;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (current + 1) % OPTIONS.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (current - 1 + OPTIONS.length) % OPTIONS.length;
     else return;
     e.preventDefault();
     const opt = OPTIONS[next];

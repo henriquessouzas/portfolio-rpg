@@ -92,7 +92,7 @@ export function useDraggable({
       if (!dragRef.current.active) return;
       const dx = event.clientX - dragRef.current.startX;
       const dy = event.clientY - dragRef.current.startY;
-      setPosition((_prev) => ({
+      setPosition(() => ({
         x: dragRef.current.originX + dx,
         y: dragRef.current.originY + dy,
       }));

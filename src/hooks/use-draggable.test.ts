@@ -24,7 +24,7 @@ describe('useDraggable', () => {
         pointerId: 1,
         preventDefault: () => {},
         currentTarget: document.createElement('div'),
-      } as any);
+      } as unknown as Parameters<typeof result.current.handlePointerDown>[0]);
     });
 
     act(() => {
@@ -32,7 +32,7 @@ describe('useDraggable', () => {
         clientX: 180,
         clientY: 210,
         pointerId: 1,
-      } as any);
+      } as unknown as Parameters<typeof result.current.handlePointerDown>[0]);
     });
 
     expect(result.current.position).toEqual({ x: 120, y: 180 });
@@ -43,7 +43,7 @@ describe('useDraggable', () => {
         clientX: 2000,
         clientY: 3000,
         pointerId: 1,
-      } as any);
+      } as unknown as Parameters<typeof result.current.handlePointerDown>[0]);
     });
 
     expect(result.current.position.x).toBeLessThanOrEqual(1200 - 300 - 8);
@@ -68,7 +68,7 @@ describe('useDraggable', () => {
         pointerId: 1,
         preventDefault: () => {},
         currentTarget: document.createElement('div'),
-      } as any);
+      } as unknown as Parameters<typeof result.current.handlePointerDown>[0]);
     });
 
     expect(result.current.position).toEqual({ x: 10, y: 20 });
