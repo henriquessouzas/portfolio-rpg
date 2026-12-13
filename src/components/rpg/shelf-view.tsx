@@ -29,7 +29,8 @@ function formatInlineMarkdown(value: string): string {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/_([^_]+)_/g, '<em>$1</em>');
+    // Only whole-word _emphasis_, so snake_case and URLs with underscores survive.
+    .replace(/(^|[^\w/])_([^_]+)_(?!\w)/g, '$1<em>$2</em>');
 }
 
 function renderMarkdown(value: string): string {
@@ -181,36 +182,33 @@ export function ShelfView({
 }) {
   const { t, lang } = useLang();
   const books = booksOverride ?? artifact.books ?? [];
-  const [readme, setReadme] = useState('');
-  const [readmeOpen, setReadmeOpen] = useState(false);
-  const [readmeState, setReadmeState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // README state is keyed by repo URL, so switching books never shows a stale
+  // README and needs no synchronous reset inside the effect.
+  const readmeUrl = book?.url && isGitHubUrl(book.url) ? book.url : null;
+  const [readmeResult, setReadmeResult] = useState<{ url: string; text: string } | null>(null);
+  const [readmeOpenFor, setReadmeOpenFor] = useState<string | null>(null);
+  const readme = readmeResult && readmeResult.url === readmeUrl ? readmeResult.text : '';
+  const readmeState: 'idle' | 'loading' | 'ready' | 'error' = !readmeUrl
+    ? 'idle'
+    : readmeResult?.url !== readmeUrl
+      ? 'loading'
+      : readme
+        ? 'ready'
+        : 'error';
+  const readmeOpen = readmeUrl !== null && readmeOpenFor === readmeUrl;
+  const setReadmeOpen = (open: boolean) => setReadmeOpenFor(open ? readmeUrl : null);
   let index = 0;
 
   useEffect(() => {
+    if (!readmeUrl) return;
     let active = true;
-
-    if (!book?.url || !isGitHubUrl(book.url)) {
-      setReadme('');
-      setReadmeState('idle');
-      setReadmeOpen(false);
-      return () => {
-        active = false;
-      };
-    }
-
-    setReadmeOpen(false);
-    setReadmeState('loading');
-
-    void fetchReadmeForRepo(book.url).then((nextReadme) => {
-      if (!active) return;
-      setReadme(nextReadme.trim());
-      setReadmeState(nextReadme ? 'ready' : 'error');
+    void fetchReadmeForRepo(readmeUrl).then((nextReadme) => {
+      if (active) setReadmeResult({ url: readmeUrl, text: nextReadme.trim() });
     });
-
     return () => {
       active = false;
     };
-  }, [book?.url]);
+  }, [readmeUrl]);
 
   const renderState = () => {
     if (status === 'loading') {
