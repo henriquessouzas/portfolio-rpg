@@ -28,7 +28,7 @@ function LinkedInMark() {
 
 export function Messenger({ profile }: { profile: Profile }) {
   const { t } = useLang();
-  const firstName = profile.name.trim().split(/\s+/)[0] || 'amigo';
+  const firstName = profile.name.trim().split(/\s+/)[0] || t.friend;
   const email = profile.email.trim();
   const github = profile.github.trim();
   const linkedin = profile.linkedin.trim();
@@ -43,7 +43,7 @@ export function Messenger({ profile }: { profile: Profile }) {
     }
 
     event.preventDefault();
-    setShowForm(true);
+    setShowForm((open) => !open);
   };
 
   return (
@@ -56,7 +56,8 @@ export function Messenger({ profile }: { profile: Profile }) {
             <a
               className="messenger-link"
               href={emailLink}
-              aria-label={`${t.sendEmail} ${email}`}
+              aria-label={t.sendEmailTo(email)}
+              aria-expanded={showForm}
               onClick={handleEmailClick}
             >
               <span className="messenger-icon" aria-hidden="true">
@@ -68,21 +69,20 @@ export function Messenger({ profile }: { profile: Profile }) {
             {showForm ? (
               <form
                 className="messenger-form"
-                action="https://formsubmit.co/henriquetrabalhodossantos@gmail.com"
+                action={`https://formsubmit.co/${email}`}
                 method="POST"
               >
                 <input type="hidden" name="_subject" value={t.emailSubject} />
                 <input type="hidden" name="_captcha" value="false" />
                 <input type="hidden" name="_template" value="table" />
-                <input type="hidden" name="_replyto" value={email} />
 
                 <label>
                   <span>{t.yourName}</span>
-                  <input type="text" name="name" placeholder={t.yourName} required />
+                  <input type="text" name="name" placeholder={t.yourName} autoComplete="name" required />
                 </label>
                 <label>
                   <span>{t.yourEmail}</span>
-                  <input type="email" name="email" placeholder="seu@email.com" required />
+                  <input type="email" name="email" placeholder={t.emailPlaceholder} autoComplete="email" required />
                 </label>
                 <label>
                   <span>{t.message}</span>
