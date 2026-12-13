@@ -255,6 +255,8 @@ function PortfolioInner() {
     if (destination.id === 'T') void pickObject(destination.objects[0], 0, destination);
   }
 
+  // Simple mode reads like a CV: story, skills, experiments, education, extras.
+  const simpleOrder = [rooms[1], rooms[3], rooms[4], rooms[0], rooms[2]];
   // WebGL support never changes during a visit; only the motion preference can.
   const sphereAvailable = !reducedMotion && webgl3d;
   const techItems = profile.technologies.map((tech) => ({
@@ -772,7 +774,7 @@ function PortfolioInner() {
               <Crest />
             </div>
             <nav className="simple-nav" aria-label={t.portfolioSections}>
-              {rooms.map((r) => (
+              {simpleOrder.map((r) => (
                 <a
                   key={r.id}
                   href={`#simple-${r.id}`}
@@ -789,7 +791,7 @@ function PortfolioInner() {
                 </a>
               ))}
             </nav>
-            {[rooms[1], rooms[3], rooms[4], rooms[0], rooms[2]].map((r) => (
+            {simpleOrder.map((r) => (
               <section className={`simple-section room-${r.id}`} id={`simple-${r.id}`} key={r.id}>
                 <div className="simple-section-heading">
                   <ObjectArt kind={r.objects[0].art} />
