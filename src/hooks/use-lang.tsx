@@ -1,9 +1,14 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { dict, type Lang, type Dict } from '@/lib/i18n';
 
 type LangContextValue = { lang: Lang; t: Dict; toggleLang: () => void };
 
-const LangContext = createContext<LangContextValue | null>(null);
+// Outside a provider (isolated components, tests) fall back to Portuguese.
+const LangContext = createContext<LangContextValue>({
+  lang: 'pt',
+  t: dict.pt as Dict,
+  toggleLang: () => {},
+});
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => {
@@ -20,6 +25,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem('lang', next); } catch { /* ignore */ }
   }
 
+  // Keep <html lang> in sync for screen readers and hyphenation.
+  useEffect(() => {
+    document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  }, [lang]);
+
   return (
     <LangContext.Provider value={{ lang, t: dict[lang] as Dict, toggleLang }}>
       {children}
@@ -28,7 +38,5 @@ export function LangProvider({ children }: { children: ReactNode }) {
 }
 
 export function useLang(): LangContextValue {
-  const ctx = useContext(LangContext);
-  if (!ctx) throw new Error('useLang must be used inside LangProvider');
-  return ctx;
+  return useContext(LangContext);
 }
