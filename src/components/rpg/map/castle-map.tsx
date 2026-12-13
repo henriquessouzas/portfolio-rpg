@@ -101,6 +101,7 @@ export type CastleMapProps = {
   focusRoom?: PlanRoomId | null;
   visited?: readonly string[];
   onSelectRoom?: (id: PlanRoomId) => void;
+  mapCaption?: string;
 };
 
 /** Planta do castelo em SVG. Cada sala é um componente em ./room-furnishings. */
@@ -110,6 +111,7 @@ export function CastleMap({
   focusRoom = null,
   visited = [],
   onSelectRoom,
+  mapCaption = 'MAPA DA FORTALEZA',
 }: CastleMapProps) {
   const [hovered, setHovered] = useState<PlanRoomId | null>(null);
   const highlight = hovered ?? focusRoom;
@@ -210,16 +212,19 @@ export function CastleMap({
           />
         );
       })}
-      {Object.entries(DOORS).map(([id, [x, y, w, h]]) => (
-        <rect key={id} x={x} y={y} width={w} height={h} fill={CLR.floor} opacity=".9" />
-      ))}
+      {/* Decoration must not swallow clicks meant for the room floor below. */}
+      <g pointerEvents="none">
+        {Object.entries(DOORS).map(([id, [x, y, w, h]]) => (
+          <rect key={id} x={x} y={y} width={w} height={h} fill={CLR.floor} opacity=".9" />
+        ))}
 
-      <LibraryFurnishings />
-      <ThroneFurnishings />
-      <LabFurnishings />
-      <ArsenalFurnishings />
-      <HallFurnishings />
-      <QuartersFurnishings />
+        <LibraryFurnishings />
+        <ThroneFurnishings />
+        <LabFurnishings />
+        <ArsenalFurnishings />
+        <HallFurnishings />
+        <QuartersFurnishings />
+      </g>
 
       {ROOM_IDS.filter((id) => id !== 'H' && (activeRoom === id || highlight === id)).map((id) => {
         const [x, y, w, h] = ROOM_BOUNDS[id];
@@ -259,12 +264,13 @@ export function CastleMap({
       <text
         x={CX0 + 8}
         y={MAP_HEIGHT - 6}
+        pointerEvents="none"
         fontSize="6"
         style={{ fontFamily: 'var(--font-pixel), serif' }}
         fill="#6a5a3a"
         opacity=".6"
       >
-        MAPA DA FORTALEZA
+        {mapCaption}
       </text>
       <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="url(#void-fade)" pointerEvents="none" />
     </svg>
