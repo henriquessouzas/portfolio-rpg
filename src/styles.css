@@ -2934,8 +2934,8 @@ a.directory-item:active > .object-art {
 .room-orb {
   position: absolute;
   z-index: 1;
-  width: 26%;
-  translate: -50% -46%;
+  width: 40%;
+  translate: -50% -52%;
 }
 
 /* Scene art keeps dark outlines in both themes (the UI --ink turns cream in dark). */
