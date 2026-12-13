@@ -62,6 +62,12 @@
   --shadow-pixel: 4px 4px 0 var(--outline);
   --shadow-scene: 6px 6px 0 var(--outline);
   --font-pixel: 'Press Start 2P', monospace;
+  /* Motion tokens: strong ease-out for entrances, ease-in-out for on-screen moves. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 110ms;
+  --dur-ui: 200ms;
+  --dur-enter: 320ms;
 }
 
 .dark {
@@ -224,6 +230,7 @@
   filter: brightness(1.14) saturate(1.1);
 }
 .pixel-button:active {
+  transition-duration: 40ms;
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--outline);
   filter: brightness(0.94);
@@ -608,20 +615,30 @@
   align-items: center;
   gap: 10px;
 }
-.hud-health {
+.hud-progress {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
-.hud-health > svg {
-  height: 13px;
-  width: 13px;
-  color: var(--ember);
-  fill: var(--ember);
+.hud-progress > span:not(.hud-progress-count) {
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  border: 2px solid var(--muted-foreground);
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    scale var(--dur-enter) var(--ease-out);
 }
-.hud-health > span {
+.hud-progress > span.is-found {
+  background: var(--primary);
+  border-color: var(--primary);
+  scale: 1.15;
+}
+.hud-progress-count {
   margin-left: 8px;
-  font-size: 7px;
+  font-size: 8px;
+  color: var(--muted-foreground);
 }
 .map-layout {
   display: grid;
@@ -2367,7 +2384,7 @@ progress::-webkit-progress-value {
   box-shadow: 6px 6px 0 var(--outline);
   color: var(--foreground);
   overflow: hidden;
-  animation: popup-in 120ms ease-out;
+  animation: popup-in var(--dur-ui) var(--ease-out);
 }
 .popup-titlebar {
   display: flex;
@@ -2534,11 +2551,8 @@ progress::-webkit-progress-value {
 @keyframes popup-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    translate: 0 8px;
+    scale: 0.97;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2622,32 +2636,6 @@ progress::-webkit-progress-value {
 }
 .anim-flicker {
   animation: map-glow 1.6s ease-in-out infinite;
-}
-
-/* HUD bar — telas mapa e sala */
-.hud-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0 12px;
-  border-bottom: 2px solid color-mix(in oklab, var(--outline) 16%, transparent);
-  margin-bottom: 20px;
-}
-.hud-bar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.hud-bar-left .hero-sprite {
-  width: calc(var(--tile) * 2);
-  height: calc(var(--tile) * 2);
-  flex-shrink: 0;
-}
-.hud-bar-visited {
-  font: 13px/1.8 var(--font-sans);
-  color: var(--muted-foreground);
-  white-space: nowrap;
 }
 
 /* Barra de progresso de exploração (substitui <progress> nativo) */
@@ -2843,4 +2831,59 @@ progress::-webkit-progress-value {
     min-width: 44px;
     padding: 10px;
   }
+}
+
+/* ===== Movimento: entradas de tela e diretório de salas ===== */
+/* Each screen/room plays one short entrance when it mounts. Uses the individual
+   `translate` property so it never fights inline `transform` (e.g. the orb zoom). */
+.screen-enter {
+  animation: screen-enter var(--dur-enter) var(--ease-out) both;
+}
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.castle-screen .intro > * {
+  animation: screen-enter 480ms var(--ease-out) both;
+}
+.castle-screen .intro > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.castle-screen .intro > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+/* Directory cards are real entry points into each room. */
+a.directory-item {
+  color: inherit;
+  text-decoration: none;
+  padding: 10px;
+  margin: -10px;
+  border: 2px solid transparent;
+  animation: screen-enter 420ms var(--ease-out) both;
+  animation-delay: calc(220ms + var(--i, 0) * 55ms);
+  transition:
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease;
+}
+a.directory-item > .object-art {
+  transition: translate var(--dur-ui) var(--ease-out);
+}
+a.directory-item:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.directory-item:hover {
+    background: color-mix(in oklab, var(--primary) 8%, transparent);
+    border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  a.directory-item:hover > .object-art {
+    translate: 0 -3px;
+  }
+}
+a.directory-item:active > .object-art {
+  translate: 0 0;
 }
