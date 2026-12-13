@@ -1,11 +1,13 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, Sparkles, Stars, useGLTF } from '@react-three/drei';
 import { Box3, CanvasTexture, Color, DoubleSide, Group, Mesh, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
 import { wall, doorway, base, mid, roof, keepBase, keepMid, keepRoof, tree, rock } from './castle-assets';
 
 type Palette = Record<'sky' | 'grass' | 'grassLight' | 'water' | 'foam' | 'earth' | 'path' | 'flag' | 'pole', string>;
 type Props = { reducedMotion: boolean; entering: boolean; reset: number; onReady: () => void; onFailure: () => void };
+
+const isNight = () => document.documentElement.classList.contains('dark');
 
 function readPalette(): Palette {
   const vars = getComputedStyle(document.documentElement);
@@ -350,16 +352,23 @@ function CameraRig({ entering, reset, reducedMotion }: Pick<Props, 'entering' | 
 
 export default function CastleWorld3D(props: Props) {
   const [palette, setPalette] = useState<Palette>(readPalette);
+  const [night, setNight] = useState(isNight);
   useEffect(() => {
     // Relê as cores quando o tema (classe "dark" em <html>) muda.
-    const observer = new MutationObserver(() => setPalette(readPalette()));
+    const observer = new MutationObserver(() => { setPalette(readPalette()); setNight(isNight()); });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => observer.disconnect();
   }, []);
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [8, 6.8, 10], fov: 44 }} frameloop={props.reducedMotion ? 'demand' : 'always'} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', props.onFailure, { once: true }); }}>
+  return <Canvas shadows="percentage" dpr={[1, 1.5]} camera={{ position: [8, 6.8, 10], fov: 44 }} frameloop={props.reducedMotion ? 'demand' : 'always'} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', props.onFailure, { once: true }); }}>
     <color attach="background" args={[palette.sky]}/>
-    <hemisphereLight args={[palette.sky, palette.grass, 1.3]}/>
-    <directionalLight position={[-5, 10, 6]} intensity={2.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-bias={-.0003}/>
+    <hemisphereLight args={[palette.sky, palette.grass, night ? .9 : 1.3]}/>
+    {night ? <>
+      {/* Night: cool moonlight, warm light spilling from the keep, stars and fireflies. */}
+      <Stars radius={40} depth={20} count={900} factor={2.5} saturation={0} fade speed={props.reducedMotion ? 0 : .4}/>
+      <pointLight position={[0, 1.6, 1.4]} color="#ffb860" intensity={6} distance={6} decay={1.6}/>
+      <Sparkles count={36} scale={[8, 1.6, 8]} position={[0, .6, 0]} size={2.4} speed={props.reducedMotion ? 0 : .3} color="#ffd27a" opacity={.8}/>
+    </> : null}
+    <directionalLight color={night ? '#b8c8ff' : '#ffffff'} position={[-5, 10, 6]} intensity={night ? 1.4 : 2.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-bias={-.0003}/>
     <Environment resolution={64}><Lightformer position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} intensity={.7}/><Lightformer color={palette.sky} position={[-5, 3, 0]} rotation-y={Math.PI / 2} scale={[10, 10, 1]} intensity={.5}/></Environment>
     <Landscape palette={palette} reducedMotion={props.reducedMotion}/>
     <Suspense fallback={null}><Castle palette={palette} reducedMotion={props.reducedMotion} onReady={props.onReady}/></Suspense>

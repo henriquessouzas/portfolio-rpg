@@ -2819,8 +2819,9 @@ progress::-webkit-progress-value {
 .hero-pants-shade { fill: var(--hero-pants-shade); }
 .hero-boot-hi { fill: var(--hero-boot-hi); }
 
-/* ===== Castelo 3D: cores da paisagem (relidas quando o tema muda) ===== */
-:root {
+/* ===== Castelo 3D: cores da paisagem (relidas quando o tema muda) =====
+   Only the light theme: .dark sets its own night palette near the top. */
+:root:not(.dark) {
   --castle-sky: oklch(0.80 0.08 235);
   --castle-grass: oklch(0.60 0.12 140);
   --castle-grass-light: oklch(0.72 0.14 135);
