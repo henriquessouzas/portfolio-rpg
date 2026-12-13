@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLang } from '@/hooks/use-lang';
+import { PixelSprite } from './fx/pixel-sprite';
 
 const STORAGE_KEY = 'achievement:explorer';
 
@@ -43,7 +44,14 @@ export function ExplorerAchievement({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="achievement-toast" role="status" aria-live="polite">
-      <div className="achievement-icon">✦</div>
+      <div className="achievement-icon">
+        ✦
+        <PixelSprite
+          sheet="collectBurst"
+          className="achievement-burst"
+          reducedMotion={window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false}
+        />
+      </div>
       <div className="achievement-body">
         <strong className="achievement-title">{t.achievementTitle}</strong>
         <p className="achievement-text">{t.achievementText}</p>

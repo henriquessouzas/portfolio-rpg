@@ -3,6 +3,19 @@ import { roomLayouts, type Fixture } from '@/lib/room-layouts';
 import type { Artifact, Point, Room } from '@/lib/portfolio-data';
 import { Hero, ObjectArt } from './art';
 import { useLang } from '@/hooks/use-lang';
+import { PixelSprite } from './fx/pixel-sprite';
+
+// Wall torch x positions (in the 960-wide room art), chosen to flank each
+// room's centrepiece without overlapping wall furniture. The Arsenal keeps
+// its walls clear for the weapon racks.
+const TORCHES: Partial<Record<Room['id'], number[]>> = {
+  B: [336, 624],
+  T: [336, 624],
+  A: [384, 576],
+  L: [336, 576],
+};
+const ROOM_W = 960;
+const ROOM_H = 672;
 
 function Furniture({ fixture: f, art }: { fixture: Fixture; art?: string | undefined }) {
   const w = f.w * 48,
@@ -251,33 +264,6 @@ function Furniture({ fixture: f, art }: { fixture: Fixture; art?: string | undef
           {/* Detalhes rúnicos no pedestal */}
           <path d={`M${w*0.3} ${h*0.71}h${w*0.4}`} className="stroke-gold" strokeWidth="2" opacity=".5" />
           <path d={`M${w*0.35} ${h*0.67}h${w*0.3}`} className="stroke-mana" strokeWidth="1.5" opacity=".4" />
-          {/* Halo de brilho mágico */}
-          <circle cx={w / 2} cy={h * 0.38} r={Math.min(w, h) * 0.34} className="fill-mana" opacity=".07" />
-          <circle cx={w / 2} cy={h * 0.38} r={Math.min(w, h) * 0.28} className="fill-mana" opacity=".09" />
-          {/* Anel orbital */}
-          <ellipse cx={w/2} cy={h*0.38} rx={Math.min(w,h)*0.26} ry={Math.min(w,h)*0.08}
-            fill="none" className="stroke-gold" strokeWidth="2" opacity=".55"
-            style={{ animation: 'map-spin 20s linear infinite', transformBox: 'fill-box', transformOrigin: 'center' }}
-          />
-          {/* Esfera principal */}
-          <circle cx={w / 2} cy={h * 0.38} r={Math.min(w, h) * 0.22} className="fill-mana" opacity=".9" />
-          <circle cx={w / 2} cy={h * 0.38} r={Math.min(w, h) * 0.22} fill="none" className="stroke-gold" strokeWidth="2" />
-          {/* Núcleo interno */}
-          <circle cx={w / 2} cy={h * 0.38} r={Math.min(w, h) * 0.12} className="fill-royal" />
-          {/* Reflexos */}
-          <circle cx={w/2 - Math.min(w,h)*0.08} cy={h*0.3} r={Math.min(w,h)*0.04} fill="white" opacity=".55" />
-          <circle cx={w/2 + Math.min(w,h)*0.1} cy={h*0.44} r={Math.min(w,h)*0.02} fill="white" opacity=".3" />
-          {/* Cruz de luz */}
-          <path d={`M${w*0.26} ${h*0.38}h${w*0.48}M${w/2} ${h*0.18}v${h*0.4}`} className="stroke-gold" strokeWidth="2" opacity=".35" />
-          {/* Partículas subindo */}
-          {[0,1,2].map((i) => (
-            <circle key={i}
-              cx={w/2 + (i-1)*Math.min(w,h)*0.12}
-              cy={h*0.22 - i*8}
-              r="3" className="fill-mana" opacity=".5"
-              style={{ animation: `steam ${1.4 + i*0.3}s ease-in-out ${i*0.4}s infinite` }}
-            />
-          ))}
         </>
       );
       break;
@@ -371,18 +357,34 @@ export function RoomScene({
   position,
   selected,
   walking,
+  reducedMotion = false,
   onPick,
 }: {
   room: Room;
   position: Point;
   selected: Artifact | null;
   walking: boolean;
+  reducedMotion?: boolean;
   onPick: (a: Artifact, i: number) => void;
 }) {
   const { t } = useLang();
   return (
     <div className={`room-world furnished-room room-${room.id}`}>
       <svg className="furnished-art" viewBox="0 0 960 672" aria-hidden="true" shapeRendering="crispEdges">
+        <defs>
+          <pattern id="wall-bricks" width="48" height="24" patternUnits="userSpaceOnUse">
+            <path d="M0 .5h48M0 12.5h48M24 .5v12M.5 12.5v12" className="stroke-stone-dark" strokeWidth="2" opacity=".55" />
+            <path d="M2 3h20M26 15h20" className="stroke-surface" strokeWidth="1.5" opacity=".08" />
+          </pattern>
+          <radialGradient id="room-vignette" cx="50%" cy="55%" r="72%">
+            <stop offset="55%" stopColor="#000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000" stopOpacity=".42" />
+          </radialGradient>
+          <radialGradient id="torch-pool">
+            <stop offset="0%" className="glow-stop" stopOpacity=".32" />
+            <stop offset="100%" className="glow-stop" stopOpacity="0" />
+          </radialGradient>
+        </defs>
         <rect width="960" height="672" className="fill-floor" />
         {Array.from({ length: 20 }, (_, x) =>
           Array.from({ length: 14 }, (_, y) => (
@@ -407,9 +409,7 @@ export function RoomScene({
           )),
         )}
         <rect x="48" y="48" width="864" height="74" className="fill-stone" />
-        {Array.from({ length: 18 }, (_, i) => (
-          <path d={`M${48 + i * 48} 48v72`} className="stroke-stone-dark" key={i} opacity=".5" />
-        ))}
+        <rect x="48" y="48" width="864" height="74" fill="url(#wall-bricks)" />
         <path d="M48 120h864" className="stroke-stone-dark" strokeWidth="8" />
         <path
           d="M0 0h960v48H0zM0 0h48v672H0zM912 0h48v672h-48zM0 624h432v48H0zM528 624h432v48H528z"
@@ -479,7 +479,38 @@ export function RoomScene({
             art={f.object === undefined ? undefined : room.objects[f.object]?.art}
           />
         ))}
+        {/* Lighting: warm pools under the torches, darker corners. */}
+        <g pointerEvents="none" className="room-lighting">
+          {(TORCHES[room.id] ?? []).map((x) => (
+            <ellipse key={x} cx={x} cy="150" rx="150" ry="120" fill="url(#torch-pool)" />
+          ))}
+          <rect width="960" height="672" fill="url(#room-vignette)" />
+        </g>
       </svg>
+      {(TORCHES[room.id] ?? []).map((x, i) => (
+        <PixelSprite
+          key={x}
+          sheet="torch"
+          reducedMotion={reducedMotion}
+          startFrame={i * 11}
+          className="room-torch"
+          style={{ left: `${(x / ROOM_W) * 100}%`, top: `${(112 / ROOM_H) * 100}%` }}
+        />
+      ))}
+      {roomLayouts[room.id]
+        .filter((f) => f.kind === 'tech-pedestal')
+        .map((f) => (
+          <PixelSprite
+            key="orb"
+            sheet="arcaneOrb"
+            reducedMotion={reducedMotion}
+            className="room-orb"
+            style={{
+              left: `${(((f.x + f.w / 2) * 48) / ROOM_W) * 100}%`,
+              top: `${(((f.y + f.h * 0.38) * 48) / ROOM_H) * 100}%`,
+            }}
+          />
+        ))}
       {roomLayouts[room.id].map((f, i) => {
         const obj = f.object === undefined ? undefined : room.objects[f.object];
         if (!obj || f.object === undefined) return null;
