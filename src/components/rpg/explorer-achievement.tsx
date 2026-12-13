@@ -20,21 +20,26 @@ function markAchievementSeen(): void {
 }
 
 export function ExplorerAchievement({ onClose }: { onClose: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
   const { t } = useLang();
+  // Latest onClose without re-running the effect: the toast must not restart its
+  // timer on every parent render. It is a polite status, so it never steals focus.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
-    closeRef.current?.focus();
-    const timer = setTimeout(onClose, 8000);
+    const close = () => onCloseRef.current();
+    const timer = setTimeout(close, 8000);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="achievement-toast" role="status" aria-live="polite">
@@ -44,7 +49,6 @@ export function ExplorerAchievement({ onClose }: { onClose: () => void }) {
         <p className="achievement-text">{t.achievementText}</p>
       </div>
       <button
-        ref={closeRef}
         type="button"
         className="achievement-close"
         aria-label={t.closeAchievement}

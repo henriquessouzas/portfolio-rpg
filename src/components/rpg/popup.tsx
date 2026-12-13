@@ -22,7 +22,6 @@ export type PopupProps = {
   title: string;
   onClose: () => void;
   width?: number;
-  initialAnchor?: { x: number; y: number } | null;
   storageKey?: string;
   footer?: ReactNode;
   children: ReactNode;
@@ -32,7 +31,6 @@ export function Popup({
   title,
   onClose,
   width = 560,
-  initialAnchor: _initialAnchor = null,
   storageKey,
   footer,
   children,
@@ -235,7 +233,7 @@ export function Popup({
           ×
         </button>
       </div>
-      <div className="popup-body" aria-live="polite">
+      <div className="popup-body">
         {children}
       </div>
       {footer ? <div className="popup-footer">{footer}</div> : null}
