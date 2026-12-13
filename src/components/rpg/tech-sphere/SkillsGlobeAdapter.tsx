@@ -21,20 +21,19 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Float, OrbitControls } from '@react-three/drei';
 import { useTheme } from '@/hooks/use-theme';
+import { useLang } from '@/hooks/use-lang';
 import './original/SkillsGlobe.css';
 
 // ── i18n shim ─────────────────────────────────────────────────────────────────
-const _translations: Record<string, string> = {
-  'habilidades.globoDica': 'Arraste para girar • clique para selecionar',
-  'habilidades.verRepositorio': 'Ver repositório de {{name}}',
-};
-function _t(key: string, vars?: Record<string, string>): string {
-  let v = _translations[key] ?? key;
-  if (vars) for (const [k, val] of Object.entries(vars)) v = v.replace(`{{${k}}}`, val);
-  return v;
-}
+// Maps the original component's react-i18next keys onto the app dictionary.
 function useTranslation() {
-  return { t: _t };
+  const { t: dict } = useLang();
+  const t = (key: string, vars?: Record<string, string>): string => {
+    if (key === 'habilidades.globoDica') return dict.globeHint;
+    if (key === 'habilidades.verRepositorio') return dict.viewRepo(vars?.name ?? '');
+    return key;
+  };
+  return { t };
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -184,7 +183,16 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // ── SkillsGlobeAdapter (replaces SkillsGlobe default export) ─────────────────
-export default function SkillsGlobeAdapter({ skills }: { skills: GlobeSkill[] }) {
+export default function SkillsGlobeAdapter({
+  skills,
+  onSelect,
+  selectedName,
+}: {
+  skills: GlobeSkill[];
+  /** When set, items select in-page instead of opening their link. */
+  onSelect?: (name: string) => void;
+  selectedName?: string;
+}) {
   const { t } = useTranslation();
   const { resolved } = useTheme();
   const theme = resolved; // 'light' | 'dark'
@@ -296,11 +304,22 @@ export default function SkillsGlobeAdapter({ skills }: { skills: GlobeSkill[] })
                   ref={(el) => {
                     items.current[i] = el;
                   }}
-                  className="skills-globe__item"
+                  className={`skills-globe__item${selectedName === skill.name ? ' is-selected' : ''}`}
                   style={{ '--skill': skill.color } as React.CSSProperties}
-                  href={skill.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={onSelect ? undefined : skill.link}
+                  target={onSelect ? undefined : '_blank'}
+                  rel={onSelect ? undefined : 'noopener noreferrer'}
+                  role={onSelect ? 'button' : undefined}
+                  // The in-page list is the keyboard/screen-reader path; the globe is a pointer shortcut.
+                  tabIndex={onSelect ? -1 : undefined}
+                  onClick={
+                    onSelect
+                      ? (event) => {
+                          event.preventDefault();
+                          onSelect(skill.name);
+                        }
+                      : undefined
+                  }
                   draggable={false}
                   aria-label={
                     skill.link.includes('github.com')

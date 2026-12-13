@@ -3,83 +3,55 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TechSphere from './tech-sphere';
 
+vi.mock('@/lib/webgl', () => ({ canUse3D: vi.fn(() => true) }));
+// The real globe needs WebGL; a light stand-in exercises the selection contract.
+vi.mock('./SkillsGlobeAdapter', () => ({
+  default: ({ skills, onSelect }: { skills: { name: string }[]; onSelect?: (n: string) => void }) => (
+    <ul>
+      {skills.map((s) => (
+        <li key={s.name}>
+          <a role="button" aria-label={s.name} onClick={() => onSelect?.(s.name)}>
+            {s.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  ),
+}));
+
+const items = [
+  { name: 'React', category: 'Front-end', level: 3 },
+  { name: 'Docker', category: 'Ferramentas', level: 1 },
+];
+
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
 });
 
 describe('TechSphere', () => {
-  it('renders with items', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as any);
-    Object.defineProperty(window, 'matchMedia', {
-      value: vi.fn().mockImplementation(() => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      })),
-      configurable: true,
-    });
-
-    render(
-      <TechSphere
-        items={[
-          { name: 'React', category: 'Front-end', level: 95 },
-          { name: 'Docker', category: 'Ferramentas', level: 80 },
-        ]}
-        reducedMotion={false}
-      />,
-    );
-
+  it('renders the globe with a toggle to the list view', async () => {
+    render(<TechSphere items={items} reducedMotion={false} />);
     expect(screen.getByRole('button', { name: 'Ver como lista' })).toBeInTheDocument();
-    expect(screen.getByLabelText('React')).toBeInTheDocument();
+    expect(await screen.findByLabelText('React')).toBeInTheDocument();
   });
 
-  it('shows the accessible list when the sphere is unavailable', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({
-      matches: true,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })));
-
-    render(
-      <TechSphere
-        items={[
-          { name: 'React', category: 'Front-end', level: 95 },
-          { name: 'Docker', category: 'Ferramentas', level: 80 },
-        ]}
-        reducedMotion={true}
-      />,
-    );
-
+  it('switches to the searchable list and back', async () => {
+    render(<TechSphere items={items} reducedMotion={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver como lista' }));
     expect(screen.getByLabelText('Buscar tecnologia')).toBeInTheDocument();
-    expect(screen.getByText('React')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver como esfera' }));
+    expect(screen.queryByLabelText('Buscar tecnologia')).toBeNull();
   });
 
-  it('calls onSelect when a sphere item is clicked', () => {
+  it('renders nothing with reduced motion (the popup sidebar already lists everything)', () => {
+    const { container } = render(<TechSphere items={items} reducedMotion={true} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('calls onSelect when a sphere item is clicked', async () => {
     const onSelect = vi.fn();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as any);
-
-    Object.defineProperty(window, 'matchMedia', {
-      value: vi.fn().mockImplementation(() => ({
-        matches: false,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      })),
-      configurable: true,
-    });
-
-    render(
-      <TechSphere
-        items={[
-          { name: 'React', category: 'Front-end', level: 95 },
-          { name: 'Docker', category: 'Ferramentas', level: 80 },
-        ]}
-        onSelect={onSelect}
-        reducedMotion={false}
-      />,
-    );
-
-    fireEvent.click(screen.getByLabelText('React'));
+    render(<TechSphere items={items} onSelect={onSelect} reducedMotion={false} />);
+    fireEvent.click(await screen.findByLabelText('React'));
     expect(onSelect).toHaveBeenCalledWith('React');
   });
 });

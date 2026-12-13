@@ -78,19 +78,25 @@
 }
 
 .skills-globe__item:hover .skills-globe__icon,
-.skills-globe__item:focus-visible .skills-globe__icon {
+.skills-globe__item:focus-visible .skills-globe__icon,
+.skills-globe__item.is-selected .skills-globe__icon {
   transform: scale(1.12);
   filter: drop-shadow(0 0 14px var(--accent));
 }
 
 .skills-globe__item:hover .skills-globe__label,
-.skills-globe__item:focus-visible .skills-globe__label {
+.skills-globe__item:focus-visible .skills-globe__label,
+.skills-globe__item.is-selected .skills-globe__label {
   color: var(--accent);
   opacity: 1;
 }
 
 .skills-globe__item:focus-visible {
   outline: none;
+}
+
+.skills-globe__item[role='button'] {
+  cursor: pointer;
 }
 
 .skills-globe__hint {
