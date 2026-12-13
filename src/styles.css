@@ -2066,6 +2066,15 @@ progress::-webkit-progress-value {
     0 6px 0 rgba(10, 10, 12, 0.2);
   transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
 }
+/* Long repo names end in an ellipsis instead of being cut mid-letter. */
+.book > span {
+  display: block;
+  inline-size: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .book::before {
   content: '';
   position: absolute;
@@ -2302,7 +2311,7 @@ progress::-webkit-progress-value {
     grid-template-columns: 1fr;
   }
   .shelf-row {
-    height: 112px;
+    height: 150px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
