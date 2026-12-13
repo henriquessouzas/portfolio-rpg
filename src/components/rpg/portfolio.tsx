@@ -49,6 +49,7 @@ import { TechSearch } from './arsenal/tech-search';
 import { roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
 import { useGithubBooks } from '@/hooks/use-github-books';
 import { parseHash, formatHash } from '@/lib/deep-link';
+import { canUse3D } from '@/lib/webgl';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
@@ -116,6 +117,7 @@ function PortfolioInner() {
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   );
+  const [webgl3d] = useState(canUse3D);
   const [castleMode, setCastleMode] = useState<CastleMode>('image');
   const [announcement, setAnnouncement] = useState('');
   const [mapPath, setMapPath] = useState<Point[]>([]);
@@ -253,6 +255,8 @@ function PortfolioInner() {
     if (destination.id === 'T') void pickObject(destination.objects[0], 0, destination);
   }
 
+  // WebGL support never changes during a visit; only the motion preference can.
+  const sphereAvailable = !reducedMotion && webgl3d;
   const techItems = profile.technologies.map((tech) => ({
     name: tech.name,
     category: tech.category,
@@ -455,6 +459,7 @@ function PortfolioInner() {
                 <div className={`map-world ${transitioning ? 'map-zoom' : ''}`}>
                   <CastleMap
                     names={planNames}
+                    mapCaption={t.mapCaption}
                     activeRoom={rooms.find((r) => r.id === mapTarget)?.id ?? null}
                     focusRoom={focusRoom}
                     visited={visited}
@@ -571,7 +576,7 @@ function PortfolioInner() {
                   <Popup
                     title={selected.art === 'letter' ? selected.name : selected.books || selected.art === 'books' ? `${t.shelfPrefix} ${selected.name}` : selected.title}
                     onClose={closePopup}
-                    width={selected.art === 'letter' ? 480 : selected.art === 'orb' ? 720 : selected.books || selected.art === 'books' ? 760 : 560}
+                    width={selected.art === 'letter' ? 480 : selected.art === 'orb' ? (sphereAvailable ? 720 : 520) : selected.books || selected.art === 'books' ? 760 : 560}
                     footer={
                       selected.art === 'books' ? (
                         <span>
@@ -625,20 +630,22 @@ function PortfolioInner() {
                         )}
                       </div>
                     ) : selected.art === 'orb' ? (
-                      <div className="tech-sphere-popup">
-                        <div className="tech-sphere-column">
-                          <Suspense fallback={<TechSearch items={techItems} selectedName={selectedTech ?? undefined} onClose={closePopup} />}>
-                            <LazyTechSphere
-                              items={techItems}
-                              selectedName={selectedTech ?? undefined}
-                              reducedMotion={reducedMotion}
-                              onSelect={(name) => {
-                                setSelectedTech(name);
-                                setAnnouncement(t.techSelected(name));
-                              }}
-                            />
-                          </Suspense>
-                        </div>
+                      <div className={`tech-sphere-popup${sphereAvailable ? '' : ' is-list-only'}`}>
+                        {sphereAvailable && (
+                          <div className="tech-sphere-column">
+                            <Suspense fallback={<div className="tech-sphere-loading" aria-hidden="true" />}>
+                              <LazyTechSphere
+                                items={techItems}
+                                selectedName={selectedTech ?? undefined}
+                                reducedMotion={reducedMotion}
+                                onSelect={(name) => {
+                                  setSelectedTech(name);
+                                  setAnnouncement(t.techSelected(name));
+                                }}
+                              />
+                            </Suspense>
+                          </div>
+                        )}
                         <div className="tech-sphere-column tech-sphere-sidebar">
                           <TechSearch
                             items={techItems}

@@ -1127,6 +1127,17 @@ progress::-webkit-progress-value {
 .tech-sphere-column {
   min-width: 0;
 }
+.tech-sphere-popup.is-list-only {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.tech-sphere-loading {
+  aspect-ratio: 1;
+  max-width: 420px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--mana) 18%, transparent), transparent 70%);
+}
 .tech-sphere-sidebar {
   display: flex;
   flex-direction: column;
