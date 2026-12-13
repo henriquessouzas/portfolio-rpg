@@ -1,4 +1,4 @@
-export type Theme = 'system' | 'light' | 'dark';
+export type Theme = 'light' | 'dark';
 
 const THEME_KEY = 'theme';
 const THEME_COLOR_LIGHT = '#faf1dc';
@@ -16,18 +16,14 @@ export function readStoredTheme(): Theme {
 
 export function storeTheme(theme: Theme): void {
   try {
-    if (theme === 'system') {
-      localStorage.removeItem(THEME_KEY);
-    } else {
-      localStorage.setItem(THEME_KEY, theme);
-    }
+    localStorage.setItem(THEME_KEY, theme);
   } catch {
     // localStorage unavailable
   }
 }
 
-export function resolveTheme(theme: Theme): 'light' | 'dark' {
-  // Mirror of the inline script in index.html — keep both in sync.
+/** Dark is the default; only an explicit 'light' opts out. Mirrors the inline script in index.html. */
+export function resolveTheme(theme: Theme): Theme {
   return theme === 'light' ? 'light' : 'dark';
 }
 

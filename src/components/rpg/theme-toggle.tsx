@@ -1,15 +1,18 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/hooks/use-theme';
+import { useLang } from '@/hooks/use-lang';
 import type { Theme } from '@/lib/theme';
 
-const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
-  { value: 'light', label: 'Claro', Icon: Sun },
-  { value: 'dark', label: 'Escuro', Icon: Moon },
+const OPTIONS: { value: Theme; Icon: typeof Sun }[] = [
+  { value: 'light', Icon: Sun },
+  { value: 'dark', Icon: Moon },
 ];
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const { t } = useLang();
+  const labels: Record<Theme, string> = { light: t.themeLight, dark: t.themeDark };
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -27,8 +30,9 @@ export function ThemeToggle() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Tema" className="theme-toggle" onKeyDown={onKeyDown}>
-      {OPTIONS.map(({ value, label, Icon }, i) => {
+    <div role="radiogroup" aria-label={t.themeLabel} className="theme-toggle" onKeyDown={onKeyDown}>
+      {OPTIONS.map(({ value, Icon }, i) => {
+        const label = labels[value];
         const checked = theme === value;
         return (
           <button
