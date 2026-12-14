@@ -4007,3 +4007,13 @@ html {
     padding: 18px 0;
   }
 }
+
+/* the moat's glints drift slowly around the wall */
+.map-moat-shine {
+  animation: moat-drift 9s linear infinite;
+}
+@keyframes moat-drift {
+  to {
+    stroke-dashoffset: -72;
+  }
+}
