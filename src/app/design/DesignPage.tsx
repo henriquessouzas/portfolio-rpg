@@ -3,6 +3,7 @@ import { Button } from '@/components/rpg/ui/button';
 import { ThemeToggle } from '@/components/rpg/theme-toggle';
 import { LangToggle } from '@/components/rpg/lang-toggle';
 import { LangProvider } from '@/hooks/use-lang';
+import { InteractionShowcase, RoomArtGallery } from './design-sections';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -56,6 +57,8 @@ const NAV = [
   ['toggles', 'Toggles'],
   ['shadows', 'Sombras'],
   ['animations', 'Animações'],
+  ['interactions', 'Interações'],
+  ['rooms', 'Salas'],
 ];
 
 // ─── data ───────────────────────────────────────────────────────────────────
@@ -95,6 +98,9 @@ const ICONS = [
 
 const TOKENS = [
   ['--tile', '16px — unidade base de pixel art'],
+  ['--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1) — entradas e respostas'],
+  ['--ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1) — movimento na tela'],
+  ['--dur-press / --dur-ui / --dur-enter', '110ms / 200ms / 320ms'],
   ['--font-pixel', "'Press Start 2P', monospace"],
   ['--font-sans', "'Source Sans 3', sans-serif"],
   ['--shadow-pixel', '4px 4px 0 var(--outline)'],
@@ -119,10 +125,10 @@ export default function DesignPage() {
           <Crest />
           <span style={{ font: '10px/1 var(--font-pixel)' }}>Design System</span>
         </div>
-        <nav style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <nav aria-label="Seções" style={{ display: 'flex', gap: 4, flex: '1 1 0', minWidth: 0, overflowX: 'auto', justifyContent: 'safe center', scrollbarWidth: 'none' }}>
           {NAV.map(([id, label]) => (
             <a key={id} href={`#${id}`} style={{
-              font: '11px/1 var(--font-sans)', padding: '6px 10px',
+              font: '11px/1 var(--font-sans)', padding: '6px 10px', whiteSpace: 'nowrap',
               color: 'var(--muted-foreground)', textDecoration: 'none',
               border: '1px solid transparent',
             }}
@@ -494,8 +500,18 @@ export default function DesignPage() {
             </div>
           </Row>
           <div style={{ marginTop: 32, padding: 16, background: 'var(--surface)', border: '2px solid var(--outline)', fontSize: 13, fontFamily: 'var(--font-sans)', color: 'var(--muted-foreground)' }}>
-            <strong style={{ color: 'var(--foreground)' }}>prefers-reduced-motion: reduce</strong> — todas as animações e transições são desativadas via <code style={{ fontFamily: 'monospace' }}>animation: none !important</code>.
+            <strong style={{ color: 'var(--foreground)' }}>prefers-reduced-motion: reduce</strong> — animações e transições são desativadas via <code style={{ fontFamily: 'monospace' }}>animation: none !important</code>; o voo da câmera 3D vira um fade, e ímã, tilt, scroll reveal e rolagem suave ficam desligados.
           </div>
+        </Section>
+
+        {/* ── INTERAÇÕES ── */}
+        <Section id="interactions" title="Interações">
+          <InteractionShowcase />
+        </Section>
+
+        {/* ── SALAS ── */}
+        <Section id="rooms" title="Arte das salas">
+          <RoomArtGallery />
         </Section>
       </main>
     </div>
