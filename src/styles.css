@@ -1297,18 +1297,29 @@ progress::-webkit-progress-value {
   gap: 8px;
 }
 .tech-search-chip {
-  border: 1px solid var(--outline);
+  border: 1px solid color-mix(in oklab, var(--outline) 45%, transparent);
   background: var(--background);
-  color: var(--ink);
-  padding: 6px 10px;
-  font: 11px/1.5 var(--font-pixel);
+  color: var(--muted-foreground);
+  padding: 6px 14px;
+  font: 600 13px/1.5 var(--font-sans);
   cursor: pointer;
-  min-height: 44px;
+  min-height: 36px;
   min-width: 44px;
+  transition:
+    color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tech-search-chip:hover {
+    color: var(--foreground);
+    border-color: var(--outline);
+  }
 }
 .tech-search-chip[aria-pressed='true'] {
   background: var(--gold);
   border-color: var(--outline);
+  color: var(--primary-foreground);
 }
 .tech-search-header {
   font: 13px/1.8 var(--font-sans);
@@ -1325,38 +1336,80 @@ progress::-webkit-progress-value {
 .tech-search-item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in oklab, var(--outline) 25%, transparent);
-  background: var(--background);
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--outline) 22%, transparent);
+  border-left: 3px solid var(--tech, var(--gold));
+  background: color-mix(in oklab, var(--background) 70%, var(--surface));
+  transition:
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tech-search-item:hover {
+    background: color-mix(in oklab, var(--tech, var(--gold)) 7%, var(--background));
+  }
 }
 .tech-search-item-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
 }
 .tech-search-item-header strong {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
+  flex: 1;
+  min-width: 0;
 }
 .tech-search-item-header span {
   color: var(--muted-foreground);
   font-size: 12px;
+  white-space: nowrap;
 }
 .tech-search-progress {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 10px;
-  border: 2px solid var(--outline);
-  background: var(--surface);
+  height: 6px;
+  background: color-mix(in oklab, var(--outline) 35%, var(--background));
 }
 .tech-search-progress > span {
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  background: linear-gradient(90deg, var(--mana), var(--gold), var(--forest));
+  background: var(--tech, var(--gold));
+  /* small notches so the bar reads as a segmented meter */
+  mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+  animation: meter-fill 700ms var(--ease-out) both;
+  transform-origin: left;
+}
+@keyframes meter-fill {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* Technology logos */
+.tech-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--tech) 14%, var(--background));
+  border: 1px solid color-mix(in oklab, var(--tech) 45%, transparent);
+  color: var(--tech);
+}
+.tech-icon svg {
+  width: 62%;
+  height: 62%;
+  fill: currentColor;
+}
+.tech-icon-letter {
+  font: 10px/1 var(--font-pixel);
+}
+.tech-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .tech-search-empty {
   display: flex;
@@ -3404,3 +3457,25 @@ html {
     filter: brightness(0.4);
   }
 }
+.tech-icon.skills-globe__icon {
+  display: grid;
+  background: color-mix(in oklab, var(--tech) 18%, var(--background));
+}
+.tech-search-item-button {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tech-search-item.is-selected {
+  background: color-mix(in oklab, var(--tech, var(--gold)) 12%, var(--background));
+  border-color: color-mix(in oklab, var(--tech, var(--gold)) 55%, transparent);
+}
+

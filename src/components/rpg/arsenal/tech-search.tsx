@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { searchTechs, type TechSearchItem } from '@/lib/tech-search';
 import { useLang } from '@/hooks/use-lang';
+import { TechIcon, techColor } from '../tech-icon';
+import type { CSSProperties } from 'react';
 
 // Internal (data) category keys; labels come from the dictionary.
 const categories = ['Todas', 'Linguagens', 'Front-end', 'Back-end', 'Dados', 'Ferramentas'] as const;
@@ -120,6 +122,7 @@ export function TechSearch({
               <li
                 key={`${tech.category}-${tech.name}`}
                 className={`tech-search-item ${isSelected ? 'is-selected' : ''}`}
+                style={{ '--tech': techColor(tech.name) } as CSSProperties}
               >
                 <button
                   type="button"
@@ -128,8 +131,9 @@ export function TechSearch({
                   onClick={() => onSelect?.(tech.name)}
                 >
                   <div className="tech-search-item-header">
+                    <TechIcon name={tech.name} />
                     <strong>{tech.name}</strong>
-                    <span>{categoryLabel(tech.category)}</span>
+                    <span>{t.yearsUnit(tech.years ?? 1)} · {categoryLabel(tech.category)}</span>
                   </div>
                   <div
                     className="tech-search-progress"

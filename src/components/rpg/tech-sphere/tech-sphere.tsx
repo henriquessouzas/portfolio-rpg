@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import { useLang } from '@/hooks/use-lang';
 import { TechSearch } from '../arsenal/tech-search';
 import { canUse3D } from '@/lib/webgl';
+import { TechIcon, techColor } from '../tech-icon';
 
 const LazyGlobe = lazy(() => import('./SkillsGlobeAdapter'));
 
@@ -31,10 +32,12 @@ const CATEGORY_COLORS: Record<string, string> = {
 function toGlobeSkills(items: TechSphereItem[]) {
   return items.map((item) => ({
     name: item.name,
-    color: CATEGORY_COLORS[item.category] ?? 'var(--primary)',
+    color: techColor(item.name) ?? CATEGORY_COLORS[item.category] ?? 'var(--primary)',
     link: '#',
-    // Single uppercase letter as the "icon" component
-    icon: item.name.slice(0, 1).toUpperCase(),
+    // The technology's own logo floats on the globe.
+    icon: function SkillIcon({ className }: { className?: string }) {
+      return <TechIcon name={item.name} size={40} className={className} />;
+    },
   }));
 }
 

@@ -49,7 +49,7 @@ export const dict = {
     level: 'Nível',
     category: 'Categoria',
     years: 'Anos',
-    yearsUnit: (n: number) => `${n} anos`,
+    yearsUnit: (n: number) => `${n} ano${n !== 1 ? 's' : ''}`,
     repositories: 'Repositórios',
     noRepos: 'Nenhum repositório com a linguagem principal correspondente.',
     roomsVisited: (n: number) => `Salas visitadas: ${n}/5`,

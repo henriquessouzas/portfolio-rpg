@@ -51,6 +51,7 @@ import { parseHash, formatHash } from '@/lib/deep-link';
 import { canUse3D } from '@/lib/webgl';
 import { scrollToTop, useScrollReveal, useScrolledPast, useTiltCards } from './motion/pointer';
 import { RoomsMenu } from './motion/rooms-menu';
+import { TechIcon, techColor } from './tech-icon';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
@@ -273,6 +274,7 @@ function PortfolioInner() {
     name: tech.name,
     category: tech.category,
     level: tech.years ?? 1,
+    years: tech.years ?? 1,
   }));
 
   const activeTech =
@@ -711,7 +713,10 @@ function PortfolioInner() {
                           />
                           {activeTech ? (
                             <div className="tech-sphere-detail">
-                              <h3>{activeTech.name}</h3>
+                              <h3 className="tech-detail-title">
+                                <TechIcon name={activeTech.name} size={36} />
+                                {activeTech.name}
+                              </h3>
                               <dl>
                                 <div>
                                   <dt>{t.level}</dt>
@@ -765,10 +770,17 @@ function PortfolioInner() {
                             .map((tech) => {
                               const value = Math.min(100, Math.max(20, (tech.years ?? 1) * 22));
                               return (
-                                <li key={tech.name} className="tech-search-item">
+                                <li
+                                  key={tech.name}
+                                  className="tech-search-item"
+                                  style={{ '--tech': techColor(tech.name) } as CSSProperties}
+                                >
                                   <div className="tech-search-item-header">
+                                    <TechIcon name={tech.name} />
                                     <strong>{tech.name}</strong>
-                                    <span>{t.techCategories[tech.category]}</span>
+                                    <span>
+                                      {t.yearsUnit(tech.years ?? 1)} · {t.techCategories[tech.category]}
+                                    </span>
                                   </div>
                                   <div
                                     className="tech-search-progress"
