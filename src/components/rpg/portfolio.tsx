@@ -177,7 +177,7 @@ function PortfolioInner() {
     const token = ++operation.current;
     setBusy(true);
     setTransitioning(true);
-    if (!reducedMotion) await pause(castleMode === '3d' ? 2600 : 750);
+    if (!reducedMotion) await pause(castleMode === '3d' ? 3100 : 750);
     if (token !== operation.current) return;
     setPosition(MAP_ENTRANCE);
     setScreen('map');

@@ -2986,3 +2986,27 @@ a.directory-item:active > .object-art {
     opacity: 0;
   }
 }
+
+/* Enter-castle flight: the stage fades into warm hall light as the camera crosses the gate. */
+.castle-stage.is-entering-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #ffd58a 0%, color-mix(in oklab, #ffd58a 40%, var(--background)) 45%, var(--background) 100%);
+  opacity: 0;
+  animation: gate-fade 0.6s var(--ease-in-out) 2.45s forwards;
+}
+.castle-stage.is-entering-3d .castle-cta,
+.castle-stage.is-entering-3d .castle-tools,
+.castle-stage.is-entering-3d .world-label,
+.castle-stage.is-entering-3d .castle-coordinate {
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+@keyframes gate-fade {
+  to {
+    opacity: 1;
+  }
+}

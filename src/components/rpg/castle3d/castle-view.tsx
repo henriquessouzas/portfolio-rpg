@@ -34,7 +34,7 @@ export function CastleView({ reducedMotion, entering, onEnter, onModeChange }: {
   useEffect(() => { onModeChange?.(supported ? '3d' : 'image'); }, [supported, onModeChange]);
   // Sem 3D, mantém a imagem em pixel art com vento (a cena anterior).
   const fallback = <WindScene reducedMotion={reducedMotion} />;
-  return <div className={`castle-stage ${entering && !supported ? 'castle-entering' : ''}`} role="group" aria-label={t.castleLabel}>
+  return <div className={`castle-stage ${entering ? (supported && !reducedMotion ? 'is-entering-3d' : 'castle-entering') : ''}`} role="group" aria-label={t.castleLabel}>
     <GraphicsBoundary fallback={fallback}>
       {supported ? <Suspense fallback={fallback}>
         <CastleWorld reducedMotion={reducedMotion || (paused && !entering)} entering={entering} reset={reset} onReady={() => setReady(true)} onFailure={() => setSupported(false)} />
