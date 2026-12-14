@@ -6,7 +6,12 @@ import {
   Check,
   ChevronRight,
   Compass,
+  FileText,
+  Github,
+  Linkedin,
+  Mail,
   Map,
+  MapPin,
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/rpg/ui/button';
@@ -424,11 +429,48 @@ function PortfolioInner() {
                 <span /> {t.eyebrowCastle} <span />
               </span>
               <h1>
-                Henrique Santos
-                <br />
-                <span>de Souza</span>
+                Henrique Santos <span>de Souza</span>
               </h1>
-              <p>{t.heroSubtitle}</p>
+              <p className="intro-role">
+                <strong>{t.heroRole}</strong>
+                <span aria-hidden="true">·</span>
+                <span className="intro-location">
+                  <MapPin size={15} aria-hidden="true" /> {t.heroLocation}
+                </span>
+              </p>
+              <p className="intro-summary">{t.heroSummary}</p>
+              <div className="intro-actions">
+                <Button
+                  variant="pixel"
+                  className="magnetic"
+                  onClick={() => {
+                    changeScreen('simple');
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById('simple-B')
+                        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }),
+                    );
+                  }}
+                >
+                  {t.viewProjects} <ArrowRight />
+                </Button>
+                {(lang === 'en' ? profile.cv.en : profile.cv.pt) ? (
+                  <a className="intro-link" href={(lang === 'en' ? profile.cv.en : profile.cv.pt) ?? '#'} target="_blank" rel="noopener noreferrer">
+                    <FileText size={16} aria-hidden="true" /> {t.resume}
+                  </a>
+                ) : null}
+                <span className="intro-socials">
+                  <a href={`https://github.com/${profile.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+                    <Github size={18} />
+                  </a>
+                  <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+                    <Linkedin size={18} />
+                  </a>
+                  <a href={`mailto:${profile.email}`} aria-label={t.emailMe} title={t.emailMe}>
+                    <Mail size={18} />
+                  </a>
+                </span>
+              </div>
             </div>
             <div className="castle-world">
               <CastleView reducedMotion={reducedMotion} entering={transitioning} onEnter={() => void enterCastle()} onModeChange={setCastleMode}/>
@@ -901,13 +943,20 @@ function PortfolioInner() {
         <span>
           HENRIQUE SANTOS DE SOUZA <span>{t.copyright}</span>
         </span>
-        <a
-          href="/design"
-          className="site-footer-design-link"
-          aria-label={t.designSystem}
-        >
-          Design
-        </a>
+        <span className="site-footer-links">
+          <a href={`https://github.com/${profile.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <Github size={16} />
+          </a>
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <Linkedin size={16} />
+          </a>
+          <a href={`mailto:${profile.email}`} aria-label={t.emailMe} title={t.emailMe}>
+            <Mail size={16} />
+          </a>
+          <a href="/design" className="site-footer-design-link" aria-label={t.designSystem}>
+            Design
+          </a>
+        </span>
       </footer>
       <button
         type="button"
