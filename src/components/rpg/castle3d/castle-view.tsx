@@ -3,6 +3,7 @@ import { ArrowRight, RotateCcw, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/rpg/ui/button';
 import { WindScene } from '../wind-scene';
 import { useLang } from '@/hooks/use-lang';
+import { useMagnetic } from '../motion/pointer';
 
 const CastleWorld = lazy(() => import('./castle-world-3d'));
 
@@ -31,6 +32,7 @@ export function CastleView({ reducedMotion, entering, onEnter, onModeChange }: {
   const [paused, setPaused] = useState(false);
   const [reset, setReset] = useState(0);
   const [ready, setReady] = useState(false);
+  const cta = useMagnetic<HTMLButtonElement>(0.16);
   useEffect(() => { onModeChange?.(supported ? '3d' : 'image'); }, [supported, onModeChange]);
   // Sem 3D, mantém a imagem em pixel art com vento (a cena anterior).
   const fallback = <WindScene reducedMotion={reducedMotion} />;
@@ -46,7 +48,7 @@ export function CastleView({ reducedMotion, entering, onEnter, onModeChange }: {
       <Button variant="parchment" size="icon" title={t.resetView} aria-label={t.resetView} onClick={() => setReset(v => v + 1)} disabled={entering}><RotateCcw/></Button>
       <Button variant="parchment" size="icon" title={paused ? t.resumeAnimation : t.pauseAnimation} aria-label={paused ? t.resumeAnimation : t.pauseAnimation} aria-pressed={paused} onClick={() => setPaused(v => !v)} disabled={entering || reducedMotion}>{paused ? <Play/> : <Pause/>}</Button>
     </div>}
-    <Button variant="pixel" className="castle-cta" disabled={entering} onClick={onEnter}>{entering ? t.openingGates : t.enterCastle}{!entering && <ArrowRight size={18}/>}</Button>
+    <Button ref={cta} variant="pixel" className="castle-cta magnetic" disabled={entering} onClick={onEnter}>{entering ? t.openingGates : t.enterCastle}{!entering && <ArrowRight size={18}/>}</Button>
     <span className="castle-coordinate">{t.castleCoordinate}</span>
   </div>;
 }

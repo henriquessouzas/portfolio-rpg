@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSPrope
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Check,
   ChevronRight,
   Compass,
@@ -48,6 +49,8 @@ import { roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
 import { useGithubBooks } from '@/hooks/use-github-books';
 import { parseHash, formatHash } from '@/lib/deep-link';
 import { canUse3D } from '@/lib/webgl';
+import { scrollToTop, useScrollReveal, useScrolledPast, useTiltCards } from './motion/pointer';
+import { RoomsMenu } from './motion/rooms-menu';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
@@ -124,6 +127,10 @@ function PortfolioInner() {
   const [showAchievement, setShowAchievement] = useState(false);
   const operation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const directory = useTiltCards<HTMLElement>();
+  const headerScrolled = useScrolledPast(24);
+  const showBackToTop = useScrolledPast(640);
+  useScrollReveal(screen);
   const { books: githubBooks, status: githubBooksStatus, user: githubUser } = useGithubBooks();
 
   function markVisited(id: RoomId) {
@@ -351,7 +358,7 @@ function PortfolioInner() {
 
   return (
     <div className="portfolio-shell">
-      <header className="site-header">
+      <header className={`site-header${headerScrolled ? ' is-scrolled' : ''}`}>
         <a href="/" className="brand" aria-label={t.homeLabel}>
           <Crest />
           <span>
@@ -359,6 +366,24 @@ function PortfolioInner() {
           </span>
         </a>
         <div className="header-actions">
+          <RoomsMenu
+            label={t.roomsMenu}
+            items={(screen === 'simple' ? simpleOrder : rooms).map((r) => ({
+              id: r.id,
+              name: r.name,
+              category: r.category,
+              art: r.objects[0].art,
+            }))}
+            onSelect={(id) => {
+              if (screen === 'simple') {
+                document
+                  .getElementById(`simple-${id}`)
+                  ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+              } else {
+                jumpToRoom(id as RoomId);
+              }
+            }}
+          />
           <LangToggle />
           <ThemeToggle />
           <span className="availability">
@@ -411,10 +436,11 @@ function PortfolioInner() {
               </span>
               <span>{t.devExplorer}</span>
             </div>
-            <section className="room-directory" aria-label={t.fiveRoomsLabel}>
+            <section className="room-directory" aria-label={t.fiveRoomsLabel} ref={directory}>
               {rooms.map((r, i) => (
                 <a
                   className={`directory-item room-${r.id}`}
+                  data-tilt
                   key={r.id}
                   href={formatHash({ kind: 'room', id: r.id })}
                   style={{ '--i': i } as CSSProperties}
@@ -808,7 +834,7 @@ function PortfolioInner() {
               ))}
             </nav>
             {simpleOrder.map((r) => (
-              <section className={`simple-section room-${r.id}`} id={`simple-${r.id}`} key={r.id}>
+              <section className={`simple-section room-${r.id}`} id={`simple-${r.id}`} key={r.id} data-reveal>
                 <div className="simple-section-heading">
                   <ObjectArt kind={r.objects[0].art} />
                   <div>
@@ -846,7 +872,7 @@ function PortfolioInner() {
           </section>
         )}
       </main>
-      <footer className="site-footer">
+      <footer className="site-footer" data-reveal>
         <span>
           <Crest /> {t.madeOf}
         </span>
@@ -861,6 +887,20 @@ function PortfolioInner() {
           Design
         </a>
       </footer>
+      <button
+        type="button"
+        className="back-to-top"
+        data-visible={showBackToTop || undefined}
+        aria-label={t.backToTop}
+        title={t.backToTop}
+        tabIndex={showBackToTop ? 0 : -1}
+        onClick={() => {
+          scrollToTop();
+          document.querySelector<HTMLElement>('.brand')?.focus({ preventScroll: true });
+        }}
+      >
+        <ArrowUp size={18} />
+      </button>
       <span className="sr-only" role="status">
         {announcement}
       </span>
