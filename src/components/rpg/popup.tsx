@@ -46,7 +46,7 @@ export function Popup({
   const getBounds = () => {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const popupWidth = compact ? Math.min(viewportWidth * 0.92, width) : width;
+    const popupWidth = compact ? Math.min(viewportWidth * 0.92, width) : Math.min(width, viewportWidth - 16);
     const popupHeight = compact ? Math.min(viewportHeight * 0.85, 680) : Math.min(viewportHeight * 0.8, 680);
 
     return {
@@ -200,8 +200,8 @@ export function Popup({
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
-        width: compact ? '92vw' : `${width}px`,
-        maxWidth: compact ? '92vw' : `${width}px`,
+        width: compact ? '92vw' : `min(${width}px, calc(100vw - 16px))`,
+        maxWidth: compact ? '92vw' : `min(${width}px, calc(100vw - 16px))`,
         maxHeight: compact ? '85dvh' : '80dvh',
       }}
       tabIndex={-1}
