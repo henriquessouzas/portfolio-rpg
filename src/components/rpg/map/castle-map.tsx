@@ -69,17 +69,15 @@ function RoomLabel({
   const cy = y + h * 0.88 - 2;
   return (
     <g transform={`translate(${cx}, ${cy})`} pointerEvents="none">
-      <rect
-        x={-46}
-        y={-11}
-        width={92}
-        height={22}
-        rx="2"
-        fill={active ? '#1e1a0e' : '#14110a'}
-        stroke={active ? CLR.gold : hovered ? CLR.goldDim : '#2a2010'}
-        strokeWidth={active ? 1.2 : 0.7}
-        opacity=".92"
+      {/* ribbon with notched ends */}
+      <path
+        d="M-52 -10h104l-6 10l6 10h-104l6 -10z"
+        fill={active ? '#2a200e' : '#16120a'}
+        stroke={active ? CLR.gold : hovered ? CLR.goldDim : '#3a2c16'}
+        strokeWidth={active ? 1.2 : 0.8}
+        opacity=".95"
       />
+      <path d="M-44 -7.5h88" stroke={active ? CLR.gold : '#4a3a1c'} strokeWidth=".6" opacity=".7" />
       {visited && <path d="M-38 0l3 3 6-7" fill="none" stroke={CLR.gold} strokeWidth="1.6" />}
       <text
         textAnchor="middle"
@@ -160,6 +158,15 @@ export function CastleMap({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        {/* each room darkens toward its walls, like the room interiors */}
+        <radialGradient id="room-shade" cx="50%" cy="45%" r="70%">
+          <stop offset="55%" stopColor="#000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity=".42" />
+        </radialGradient>
+        <radialGradient id="room-light" cx="50%" cy="45%" r="50%">
+          <stop offset="0%" stopColor={CLR.torch} stopOpacity=".1" />
+          <stop offset="100%" stopColor={CLR.torch} stopOpacity="0" />
+        </radialGradient>
         <filter id="torch-glow">
           <feGaussianBlur stdDeviation="5" result="blur" />
           <feMerge>
@@ -182,17 +189,19 @@ export function CastleMap({
         rx="8"
       />
       {towers.map(([tx, ty]) => (
-        <rect
-          key={`${tx}-${ty}`}
-          x={tx}
-          y={ty}
-          width={26}
-          height={26}
-          fill="url(#wall-stone)"
-          stroke="#2a2018"
-          strokeWidth="1"
-          rx="3"
-        />
+        <g key={`${tx}-${ty}`}>
+          <rect x={tx} y={ty} width={26} height={26} fill="url(#wall-stone)" stroke="#2a2018" strokeWidth="1" rx="3" />
+          {/* merlons around the tower top */}
+          {[2, 10, 18].map((o) => (
+            <g key={o} fill="#2e251a">
+              <rect x={tx + o} y={ty + 1} width="6" height="3" />
+              <rect x={tx + o} y={ty + 22} width="6" height="3" />
+              <rect x={tx + 1} y={ty + o} width="3" height="6" />
+              <rect x={tx + 22} y={ty + o} width="3" height="6" />
+            </g>
+          ))}
+          <circle cx={tx + 13} cy={ty + 13} r="4" fill="#120e09" stroke={CLR.goldDim} strokeWidth=".6" />
+        </g>
       ))}
 
       {ROOM_IDS.map((id) => {
@@ -224,6 +233,16 @@ export function CastleMap({
         <ArsenalFurnishings />
         <HallFurnishings />
         <QuartersFurnishings />
+        {ROOM_IDS.map((id) => {
+          const [x, y, w, h] = ROOM_BOUNDS[id];
+          return (
+            <g key={`shade-${id}`}>
+              <rect x={x} y={y} width={w} height={h} fill="url(#room-light)" />
+              <rect x={x} y={y} width={w} height={h} fill="url(#room-shade)" />
+              <path d={`M${x} ${y + 1}h${w}`} stroke="#000" strokeOpacity=".35" strokeWidth="3" />
+            </g>
+          );
+        })}
       </g>
 
       {ROOM_IDS.filter((id) => id !== 'H' && (activeRoom === id || highlight === id)).map((id) => {
