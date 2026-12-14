@@ -2958,3 +2958,31 @@ a.directory-item:active > .object-art {
 :root:not(.dark) .room-lighting rect {
   opacity: 0.55;
 }
+
+/* Room interiors: candle flicker and potion bubbles (stilled by reduced motion). */
+.candle-flame {
+  animation: candle-flicker 0.9s steps(3) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes candle-flicker {
+  33% {
+    transform: scale(0.85, 1.12);
+  }
+  66% {
+    transform: scale(1.1, 0.92);
+  }
+}
+.bubble {
+  animation: bubble-rise 1.6s steps(4) infinite;
+}
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
