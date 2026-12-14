@@ -3257,3 +3257,66 @@ html {
     cursor: not-allowed;
   }
 }
+
+/* ===== Map in 2.5D: a tilted board with thickness, upright hero, dive into rooms ===== */
+.map-stage {
+  perspective: 1500px;
+  perspective-origin: 50% 0%;
+  min-width: 0;
+}
+.map-world {
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform: rotateX(18deg);
+  /* the board's edge, stacked below it so the tilt reads as a slab */
+  box-shadow:
+    0 4px 0 #3a2c1e,
+    0 8px 0 #2a1f15,
+    0 12px 0 #1c150e,
+    0 26px 34px rgb(0 0 0 / 0.45);
+  transition:
+    transform 520ms var(--ease-in-out),
+    opacity 420ms var(--ease-out) 100ms;
+}
+.map-world.map-zoom {
+  transform-origin: var(--zoom-origin, 50% 50%);
+  transform: rotateX(0deg) scale(2.6);
+  opacity: 0;
+}
+/* billboard: the hero stands up out of the tilted board */
+.map-hero > * {
+  transform: rotateX(-18deg);
+  transform-origin: 50% 100%;
+}
+.map-hero::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -6%;
+  height: 16%;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.38);
+  z-index: -1;
+}
+
+/* Entering a room: the doorway opens from the bottom edge and the room settles into place. */
+.room-enter {
+  animation:
+    room-iris 620ms var(--ease-out) both,
+    room-settle 700ms var(--ease-out) both;
+}
+@keyframes room-iris {
+  from {
+    clip-path: circle(0% at 50% 100%);
+  }
+  to {
+    clip-path: circle(150% at 50% 100%);
+  }
+}
+@keyframes room-settle {
+  from {
+    scale: 1.08;
+    filter: brightness(0.4);
+  }
+}

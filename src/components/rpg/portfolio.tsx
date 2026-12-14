@@ -60,6 +60,11 @@ const mapPoint = (point: Point) => ({
   left: `${(point.x / MAP_WIDTH) * 100}%`,
   top: `${(point.y / MAP_HEIGHT) * 100}%`,
 });
+/** Centre of a room on the map, as a CSS transform-origin, so the zoom dives into that room. */
+const zoomOrigin = (id: RoomId) => {
+  const [x, y, w, h] = ROOM_BOUNDS[id];
+  return `${((x + w / 2) / MAP_WIDTH) * 100}% ${((y + h / 2) / MAP_HEIGHT) * 100}%`;
+};
 const roomBox = (id: RoomId) => {
   const [x, y, w, h] = ROOM_BOUNDS[id];
   return {
@@ -498,7 +503,11 @@ function PortfolioInner() {
             </div>
             {screen === 'map' ? (
               <div className="map-layout screen-enter">
-                <div className={`map-world ${transitioning ? 'map-zoom' : ''}`}>
+                <div className="map-stage">
+                <div
+                  className={`map-world ${transitioning ? 'map-zoom' : ''}`}
+                  style={mapTarget ? ({ '--zoom-origin': zoomOrigin(mapTarget as RoomId) } as CSSProperties) : undefined}
+                >
                   <CastleMap
                     names={planNames}
                     mapCaption={t.mapCaption}
@@ -546,6 +555,7 @@ function PortfolioInner() {
                   <div className="map-hero" style={mapPoint(position)}>
                     <Hero walking={busy && !transitioning} />
                   </div>
+                </div>
                 </div>
                 <aside className="exploration-log">
                   <span className="eyebrow">
@@ -600,7 +610,7 @@ function PortfolioInner() {
               <>
                 <div
                   key={room.id}
-                  className="room-scene-zoom screen-enter"
+                  className="room-scene-zoom room-enter"
                   style={{
                     transition: reducedMotion ? 'none' : 'transform 450ms ease-in-out',
                     transform: selected?.art === 'orb' ? `scale(${reducedMotion ? 1 : 1.35})` : 'scale(1)',

@@ -158,10 +158,15 @@ export function CastleMap({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <pattern id="wall-face" x="0" y="0" width="16" height="9" patternUnits="userSpaceOnUse">
+          <rect width="16" height="9" fill="#4a3c2c" />
+          <path d="M0 4.5h16M8 0v4.5M0 4.5v4.5M12 4.5v4.5" stroke="#2c2218" strokeWidth=".8" />
+          <rect width="16" height="1" fill="#5e4c38" />
+        </pattern>
         {/* each room darkens toward its walls, like the room interiors */}
         <radialGradient id="room-shade" cx="50%" cy="45%" r="70%">
           <stop offset="55%" stopColor="#000" stopOpacity="0" />
-          <stop offset="100%" stopColor="#000" stopOpacity=".42" />
+          <stop offset="100%" stopColor="#000" stopOpacity=".3" />
         </radialGradient>
         <radialGradient id="room-light" cx="50%" cy="45%" r="50%">
           <stop offset="0%" stopColor={CLR.torch} stopOpacity=".1" />
@@ -239,7 +244,10 @@ export function CastleMap({
             <g key={`shade-${id}`}>
               <rect x={x} y={y} width={w} height={h} fill="url(#room-light)" />
               <rect x={x} y={y} width={w} height={h} fill="url(#room-shade)" />
-              <path d={`M${x} ${y + 1}h${w}`} stroke="#000" strokeOpacity=".35" strokeWidth="3" />
+              {/* 3/4 view: the north wall shows its face, lit from above, with a shadow at its foot */}
+              <rect x={x} y={y} width={w} height={9} fill="url(#wall-face)" />
+              <rect x={x} y={y} width={w} height={1.5} fill="#8a7458" opacity=".55" />
+              <rect x={x} y={y + 9} width={w} height={5} fill="#000" opacity=".28" />
             </g>
           );
         })}
