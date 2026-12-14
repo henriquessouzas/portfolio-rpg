@@ -457,7 +457,7 @@ export default function DesignPage() {
               <div style={{ width: 48, height: 48, display: 'grid', placeItems: 'center', background: 'var(--floor)', border: '2px solid var(--outline)' }}>
                 <Hero walking={true} />
               </div>
-              <span style={{ fontSize: 11, fontFamily: 'var(--font-sans)', color: 'var(--muted-foreground)' }}>hero-step · 0.24s steps(2)</span>
+              <span style={{ fontSize: 11, fontFamily: 'var(--font-sans)', color: 'var(--muted-foreground)' }}>walk · 4 quadros · 0.4s</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
               <svg width="48" height="48" viewBox="0 0 64 64" shapeRendering="crispEdges">
