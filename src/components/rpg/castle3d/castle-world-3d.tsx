@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Sparkles, Stars, useGLTF } from '@react-three/drei';
-import { Box3, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
+import { Box3, BufferAttribute, CanvasTexture, ExtrudeGeometry, RingGeometry, Shape, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
 import { wall, base, mid, roof, keepBase, keepMid, keepRoof, tree, rock } from './castle-assets';
 
 type Palette = Record<'sky' | 'grass' | 'grassLight' | 'water' | 'foam' | 'earth' | 'path' | 'flag' | 'pole', string>;
@@ -83,16 +83,106 @@ function Flag({ position, palette, reducedMotion }: { position: [number, number,
   </group>;
 }
 
+const MOAT_IN = 3.2;
+const MOAT_OUT = 4.05;
+
+/**
+ * The moat: a faceted ring whose vertices ride three travelling sine waves,
+ * so light glints off the facets as they move. It also turns slowly, carrying
+ * the ripple texture round the castle like a current. Foam lines pulse at both banks.
+ */
+function Moat({ palette, reducedMotion }: { palette: Palette; reducedMotion: boolean }) {
+  const tex = useMemo(() => texture(palette, true), [palette]);
+  const geometry = useMemo(() => new RingGeometry(MOAT_IN, MOAT_OUT, 120, 5), []);
+  const base = useMemo(() => Float32Array.from(geometry.attributes.position.array), [geometry]);
+  const surface = useRef<Mesh>(null);
+  const foam = useRef<MeshBasicMaterial>(null);
+  const foamOuter = useRef<MeshBasicMaterial>(null);
+  const time = useRef(0);
+  useEffect(() => () => { tex.dispose(); geometry.dispose(); }, [tex, geometry]);
+  useFrame((_, delta) => {
+    if (reducedMotion) return;
+    time.current += Math.min(delta, .05);
+    const t = time.current;
+    const pos = geometry.attributes.position as BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3], y = base[i * 3 + 1];
+      const r = Math.hypot(x, y), a = Math.atan2(y, x);
+      // Calm at the banks, livelier mid-channel.
+      const edge = Math.sin(((r - MOAT_IN) / (MOAT_OUT - MOAT_IN)) * Math.PI);
+      const h = Math.sin(a * 9 + t * 1.4) * .5 + Math.sin(a * 23 - t * 2.1 + r * 4) * .3 + Math.sin(r * 11 + t * 1.8) * .2;
+      pos.setZ(i, h * .022 * edge);
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    if (surface.current) surface.current.rotation.z += Math.min(delta, .05) * .035;
+    const pulse = .45 + Math.sin(t * 1.6) * .15;
+    if (foam.current) foam.current.opacity = pulse;
+    if (foamOuter.current) foamOuter.current.opacity = .9 - pulse;
+  });
+  return <>
+    <mesh position-y={-.01} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_IN - .02, MOAT_OUT + .02, 96]}/><meshStandardMaterial color={palette.earth} roughness={1}/></mesh>
+    <mesh ref={surface} geometry={geometry} position-y={.03} rotation-x={-Math.PI / 2} receiveShadow>
+      <meshStandardMaterial map={tex} color="#9fc4ff" metalness={.35} roughness={.12} flatShading transparent opacity={.94}/>
+    </mesh>
+    <mesh position-y={.045} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_IN, MOAT_IN + .06, 96]}/><meshBasicMaterial ref={foam} color={palette.foam} transparent opacity={.45} depthWrite={false}/></mesh>
+    <mesh position-y={.045} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_OUT - .06, MOAT_OUT, 96]}/><meshBasicMaterial ref={foamOuter} color={palette.foam} transparent opacity={.45} depthWrite={false}/></mesh>
+  </>;
+}
+
 function Landscape({ palette, reducedMotion }: { palette: Palette; reducedMotion: boolean }) {
   const grass = useMemo(() => texture(palette), [palette]);
-  const water = useMemo(() => texture(palette, true), [palette]);
-  useEffect(() => () => { grass.dispose(); water.dispose(); }, [grass, water]);
-  useFrame((_, delta) => { if (!reducedMotion) water.offset.x += Math.min(delta, .05) * .018; });
+  useEffect(() => () => { grass.dispose(); }, [grass]);
   return <>
     <mesh position-y={-.42} receiveShadow><cylinderGeometry args={[5.2, 4.8, .8, 48]}/><meshStandardMaterial color={palette.earth} roughness={1} flatShading/></mesh>
     <mesh rotation-x={-Math.PI / 2} receiveShadow><circleGeometry args={[5.2, 48]}/><meshStandardMaterial map={grass} roughness={1}/></mesh>
-    <mesh position-y={.025} rotation-x={-Math.PI / 2}><ringGeometry args={[3.2, 4.05, 64]}/><meshStandardMaterial map={water} metalness={.22} roughness={.24}/></mesh>
+    {/* courtyard paving inside the curtain walls */}
+    <mesh position-y={.012} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[3.7, 3.7]}/><meshStandardMaterial color={palette.path} roughness={.95}/></mesh>
+    {/* path from the bridge to the island edge */}
+    <mesh position={[0, .014, 4.62]} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[.62, 1.15]}/><meshStandardMaterial color={palette.path} roughness={.95}/></mesh>
+    <Moat palette={palette} reducedMotion={reducedMotion}/>
   </>;
+}
+
+// ── Great-hall wings ─────────────────────────────────────────────────────────
+// Two halls built against the keep, standing on the courtyard, each with a
+// gabled roof that sits on its walls (the old roof pieces floated in mid-air).
+
+const HALL_WALL = '#e6c39c';
+const HALL_TRIM = '#b98d66';
+const HALL_ROOF = '#3d55c7';
+
+function GreatHall({ side, night }: { side: -1 | 1; night: boolean }) {
+  const W = .62, D = 1.15, H = .92;
+  const roofGeo = useMemo(() => {
+    const shape = new Shape();
+    shape.moveTo(-W / 2 - .07, 0); shape.lineTo(0, .42); shape.lineTo(W / 2 + .07, 0); shape.lineTo(-W / 2 - .07, 0);
+    const g = new ExtrudeGeometry(shape, { depth: D + .12, bevelEnabled: false });
+    g.translate(0, 0, -(D + .12) / 2);
+    return g;
+  }, []);
+  useEffect(() => () => roofGeo.dispose(), [roofGeo]);
+  return <group position={[side * 1.16, .065, -.62]}>
+    <mesh position-y={H / 2} castShadow receiveShadow><boxGeometry args={[W, H, D]}/><meshStandardMaterial color={HALL_WALL} roughness={.9}/></mesh>
+    <mesh position-y={.06} castShadow receiveShadow><boxGeometry args={[W + .04, .12, D + .04]}/><meshStandardMaterial color={HALL_TRIM} roughness={.95}/></mesh>
+    <mesh position-y={H + .02} castShadow><boxGeometry args={[W + .06, .05, D + .06]}/><meshStandardMaterial color={HALL_TRIM} roughness={.9}/></mesh>
+    <mesh geometry={roofGeo} position-y={H + .04} castShadow><meshStandardMaterial color={HALL_ROOF} roughness={.7} flatShading/></mesh>
+    {/* arched windows on the courtyard side, lit at night */}
+    {[-.3, 0, .3].map(z => <group key={z} position={[-side * (W / 2 + .003), .52, z]} rotation-y={-side * Math.PI / 2}>
+      <mesh><planeGeometry args={[.12, .24]}/><meshStandardMaterial color={night ? '#ffc56b' : '#3a2c22'} emissive={night ? '#ff9a3c' : '#000000'} emissiveIntensity={night ? 1.4 : 0}/></mesh>
+      <mesh position-y={.12}><circleGeometry args={[.06, 12, 0, Math.PI]}/><meshStandardMaterial color={night ? '#ffc56b' : '#3a2c22'} emissive={night ? '#ff9a3c' : '#000000'} emissiveIntensity={night ? 1.4 : 0}/></mesh>
+    </group>)}
+  </group>;
+}
+
+/** Iron lanterns either side of the bridge; they glow at night. */
+function Lantern({ x, night }: { x: number; night: boolean }) {
+  return <group position={[x, .02, 4.35]}>
+    <mesh position-y={.28} castShadow><cylinderGeometry args={[.025, .03, .56, 6]}/><meshStandardMaterial color="#2a2420" roughness={.6} metalness={.4}/></mesh>
+    <mesh position-y={.62}><boxGeometry args={[.11, .14, .11]}/><meshStandardMaterial color={night ? '#ffcf7a' : '#cdbb9a'} emissive={night ? '#ffb04a' : '#000000'} emissiveIntensity={night ? 2.2 : 0}/></mesh>
+    <mesh position-y={.72}><coneGeometry args={[.1, .08, 4]}/><meshStandardMaterial color="#2a2420" roughness={.6} metalness={.4}/></mesh>
+    {night && <pointLight position={[0, .64, 0]} color="#ffb04a" intensity={1.4} distance={1.6} decay={1.6}/>}
+  </group>;
 }
 
 // ─── Gate entrance: portal frame, wooden doors, and bridge ──────────────────
@@ -377,7 +467,7 @@ function GateBridge({ palette }: { palette: Palette }) {
 
 
 
-function Castle({ palette, reducedMotion, onReady, entry }: { palette: Palette; reducedMotion: boolean; onReady: () => void; entry: Entry }) {
+function Castle({ palette, reducedMotion, onReady, entry, night }: { palette: Palette; reducedMotion: boolean; onReady: () => void; entry: Entry; night: boolean }) {
   useEffect(() => { onReady(); }, [onReady]);
   const corners: [number, number, number][] = [[-2, .06, -2], [2, .06, -2], [-2, .06, 2], [2, .06, 2]];
   return <>
@@ -403,7 +493,10 @@ function Castle({ palette, reducedMotion, onReady, entry }: { palette: Palette; 
       <Piece url={keepRoof.url} position={[0, 2.55, 0]} scale={[1.8, 1.1, 1.6]}/>
       <Flag position={[0, 4.04, 0]} palette={palette} reducedMotion={reducedMotion}/>
     </group>
-    {[-1, 1].map(side => <Piece key={side} url={keepRoof.url} position={[side * 1.05, 1.22, -.65]} scale={[.8, .75, 1.3]}/>)}
+    <GreatHall side={-1} night={night}/>
+    <GreatHall side={1} night={night}/>
+    <Lantern x={-.48} night={night}/>
+    <Lantern x={.48} night={night}/>
     {Array.from({ length: 10 }, (_, i) => {
       const angle = (i / 10) * Math.PI * 2 + .5;
       return <Piece key={i} url={tree.url} position={[Math.cos(angle) * 4.45, .05, Math.sin(angle) * 4.45]} scale={.65 + (i % 3) * .12} sway reducedMotion={reducedMotion}/>;
@@ -415,8 +508,8 @@ function Castle({ palette, reducedMotion, onReady, entry }: { palette: Palette; 
 function CameraRig({ entering, reset, reducedMotion, entry }: Pick<Props, 'entering' | 'reset' | 'reducedMotion'> & { entry: Entry }) {
   const { camera, size, invalidate } = useThree();
   const controls = useRef<React.ElementRef<typeof OrbitControls>>(null);
-  const initial = useMemo(() => new Vector3(8, 6.8, 10).multiplyScalar(size.width < 600 ? 1.35 : 1), [size.width]);
-  const target = useMemo(() => new Vector3(0, 1.2, 0), []);
+  const initial = useMemo(() => new Vector3(7.2, 5.6, 8.6).multiplyScalar(size.width < 600 ? 1.3 : .92), [size.width]);
+  const target = useMemo(() => new Vector3(0, .55, .3), []);
   const elapsed = useRef(0);
   const path = useRef<{ eye: CatmullRomCurve3; look: CatmullRomCurve3 } | null>(null);
   useEffect(() => {
@@ -444,7 +537,7 @@ function CameraRig({ entering, reset, reducedMotion, entry }: Pick<Props, 'enter
     camera.position.copy(path.current.eye.getPointAt(t));
     camera.lookAt(path.current.look.getPointAt(t));
   });
-  return <OrbitControls ref={controls} enabled={!entering} target={[0, 1.2, 0]} enablePan={false} enableZoom={false} minPolarAngle={.6} maxPolarAngle={1.35} enableDamping={!reducedMotion} autoRotate={false}/>;
+  return <OrbitControls ref={controls} enabled={!entering} target={[0, .55, .3]} enablePan={false} enableZoom={false} minPolarAngle={.6} maxPolarAngle={1.35} enableDamping={!reducedMotion} autoRotate={false}/>;
 }
 
 export default function CastleWorld3D(props: Props) {
@@ -469,7 +562,7 @@ export default function CastleWorld3D(props: Props) {
     <directionalLight color={night ? '#b8c8ff' : '#ffffff'} position={[-5, 10, 6]} intensity={night ? 1.4 : 2.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-bias={-.0003}/>
     <Environment resolution={64}><Lightformer position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} intensity={.7}/><Lightformer color={palette.sky} position={[-5, 3, 0]} rotation-y={Math.PI / 2} scale={[10, 10, 1]} intensity={.5}/></Environment>
     <Landscape palette={palette} reducedMotion={props.reducedMotion}/>
-    <Suspense fallback={null}><Castle palette={palette} reducedMotion={props.reducedMotion} onReady={props.onReady} entry={entry}/></Suspense>
+    <Suspense fallback={null}><Castle palette={palette} reducedMotion={props.reducedMotion} onReady={props.onReady} entry={entry} night={night}/></Suspense>
     <CameraRig entering={props.entering} reducedMotion={props.reducedMotion} reset={props.reset} entry={entry}/>
   </Canvas>;
 }
