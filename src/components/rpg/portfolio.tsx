@@ -57,6 +57,7 @@ import { canUse3D } from '@/lib/webgl';
 import { scrollToTop, useScrollReveal, useScrolledPast, useTiltCards } from './motion/pointer';
 import { RoomsMenu } from './motion/rooms-menu';
 import { TravelDock } from './travel-dock';
+import { ResumeViewer, type ResumeLang } from './resume-viewer';
 import { TechIcon, techColor } from './tech-icon';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
@@ -137,6 +138,7 @@ function PortfolioInner() {
   const [mapTarget, setMapTarget] = useState<string | null>(null);
   const [focusRoom, setFocusRoom] = useState<RoomId | null>(null);
   const [showAchievement, setShowAchievement] = useState(false);
+  const [resumeLang, setResumeLang] = useState<ResumeLang | null>(null);
   const operation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const directory = useTiltCards<HTMLElement>();
@@ -497,9 +499,9 @@ function PortfolioInner() {
                   {t.viewProjects} <ArrowRight />
                 </Button>
                 {(lang === 'en' ? profile.cv.en : profile.cv.pt) ? (
-                  <a className="intro-link" href={(lang === 'en' ? profile.cv.en : profile.cv.pt) ?? '#'} target="_blank" rel="noopener noreferrer">
+                  <button type="button" className="intro-link" onClick={() => setResumeLang(lang === 'en' ? 'en' : 'pt')}>
                     <FileText size={16} aria-hidden="true" /> {t.resume}
-                  </a>
+                  </button>
                 ) : null}
                 <span className="intro-socials">
                   <a href={`https://github.com/${profile.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
@@ -765,14 +767,14 @@ function PortfolioInner() {
                         {(profile.cv.pt || profile.cv.en) && (
                           <div className="book-actions" style={{ marginTop: 16 }}>
                             {profile.cv.pt ? (
-                              <a className="book-link" href={profile.cv.pt} target="_blank" rel="noopener noreferrer">
+                              <button type="button" className="book-link" onClick={() => setResumeLang('pt')}>
                                 {t.openCvPt}
-                              </a>
+                              </button>
                             ) : null}
                             {profile.cv.en ? (
-                              <a className="book-link" href={profile.cv.en} target="_blank" rel="noopener noreferrer">
+                              <button type="button" className="book-link" onClick={() => setResumeLang('en')}>
                                 {t.openCvEn}
-                              </a>
+                              </button>
                             ) : null}
                           </div>
                         )}
@@ -1039,6 +1041,9 @@ function PortfolioInner() {
       <span className="sr-only" role="status">
         {announcement}
       </span>
+      {resumeLang && (
+        <ResumeViewer files={profile.cv} initial={resumeLang} onClose={() => setResumeLang(null)} />
+      )}
       {showAchievement && (
         <ExplorerAchievement onClose={closeAchievement} />
       )}
