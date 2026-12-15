@@ -27,6 +27,7 @@ export function RoomScene({
   walking,
   reducedMotion = false,
   nearObject = null,
+  facingLeft = false,
   onPick,
 }: {
   room: Room;
@@ -36,6 +37,8 @@ export function RoomScene({
   reducedMotion?: boolean;
   /** Object index the hero can use with Enter from where he stands. */
   nearObject?: number | null;
+  /** Mirror the hero when he walks left. */
+  facingLeft?: boolean;
   onPick: (a: Artifact, i: number) => void;
 }) {
   const { t } = useLang();
@@ -137,7 +140,7 @@ export function RoomScene({
         );
       })}
       <div
-        className="room-hero spatial-hero"
+        className={`room-hero spatial-hero${facingLeft ? ' faces-left' : ''}`}
         style={{
           left: `${((position.x + 0.5) / 20) * 100}%`,
           top: `${((position.y + 0.5) / 14) * 100}%`,

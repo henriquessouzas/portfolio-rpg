@@ -4580,3 +4580,23 @@ button.book-link {
   transform: translate(2px, 2px);
   box-shadow: none;
 }
+
+/* ===== Hero movement ===== */
+/* the CSS step matches the game's pacing: 125ms per room tile, 80ms per map sample */
+.spatial-hero {
+  transition:
+    left 125ms linear,
+    top 125ms linear;
+}
+.map-hero {
+  transition:
+    left 80ms linear,
+    top 80ms linear;
+}
+/* held keys move the hero every frame, so easing would only add lag */
+.map-hero.is-steered {
+  transition: none;
+}
+.faces-left .hero-sprite {
+  scale: -1 1;
+}
