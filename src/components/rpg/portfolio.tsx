@@ -1,11 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   ChevronRight,
   Compass,
-  Heart,
   Map,
   Sparkles,
 } from 'lucide-react';
@@ -40,7 +39,6 @@ import { ShelfView } from './shelf-view';
 import { ThemeToggle } from './theme-toggle';
 import { LangToggle } from './lang-toggle';
 import { LangProvider, useLang } from '@/hooks/use-lang';
-import { Hud } from './hud';
 import { ExplorerAchievement, hasSeenAchievement, markAchievementSeen } from './explorer-achievement';
 import { TypewriterDescription } from './typewriter-description';
 import { Popup } from './popup';
@@ -278,6 +276,22 @@ function PortfolioInner() {
       })
     : [];
 
+  /** Opens a room directly (deep link, back/forward or the castle directory). */
+  function jumpToRoom(id: RoomId) {
+    operation.current++;
+    setRoomId(id);
+    setRoomPosition(roomEntrance);
+    setSelected(null);
+    setBook(null);
+    setBusy(false);
+    setTransitioning(false);
+    setMapPath([]);
+    setMapTarget(null);
+    setScreen('room');
+    markVisited(id);
+    history.replaceState(null, '', window.location.pathname + formatHash({ kind: 'room', id }));
+  }
+
   // hashchange: navigate when user edits the URL bar or uses back/forward
   useEffect(() => {
     function onHashChange() {
@@ -285,17 +299,7 @@ function PortfolioInner() {
       if (!target) return;
       if (target.kind === 'castle') { changeScreen('castle'); return; }
       if (target.kind === 'simple') { changeScreen('simple'); return; }
-      operation.current++;
-      setRoomId(target.id);
-      setRoomPosition(roomEntrance);
-      setSelected(null);
-      setBook(null);
-      setBusy(false);
-      setTransitioning(false);
-      setMapPath([]);
-      setMapTarget(null);
-      setScreen('room');
-      markVisited(target.id);
+      jumpToRoom(target.id);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -409,7 +413,16 @@ function PortfolioInner() {
             </div>
             <section className="room-directory" aria-label={t.fiveRoomsLabel}>
               {rooms.map((r, i) => (
-                <div className={`directory-item room-${r.id}`} key={r.id}>
+                <a
+                  className={`directory-item room-${r.id}`}
+                  key={r.id}
+                  href={formatHash({ kind: 'room', id: r.id })}
+                  style={{ '--i': i } as CSSProperties}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    jumpToRoom(r.id);
+                  }}
+                >
                   <ObjectArt kind={r.objects[0].art} />
                   <div>
                     <span className="directory-number">
@@ -417,7 +430,7 @@ function PortfolioInner() {
                     </span>
                     <h2>{r.name}</h2>
                   </div>
-                </div>
+                </a>
               ))}
             </section>
           </section>
@@ -425,7 +438,6 @@ function PortfolioInner() {
 
         {(screen === 'map' || screen === 'room') && (
           <section className="adventure-screen">
-            <Hud visited={visited.length} />
             <div className="game-heading">
               <div>
                 <span className="eyebrow">{t.eyebrowJourney}</span>
@@ -449,15 +461,17 @@ function PortfolioInner() {
                 <Map size={16} /> {t.castle} <ChevronRight size={14} />
                 {screen === 'map' ? t.map : room.name.toUpperCase()}
               </span>
-              <div className="hud-health">
-                <Heart />
-                <Heart />
-                <Heart />
-                <span>{t.explorer}</span>
+              <div className="hud-progress" aria-label={t.roomsVisited(visited.length)} role="img">
+                {rooms.map((r) => (
+                  <span key={r.id} className={visited.includes(r.id) ? 'is-found' : ''} />
+                ))}
+                <span className="hud-progress-count">
+                  {visited.length}/{rooms.length}
+                </span>
               </div>
             </div>
             {screen === 'map' ? (
-              <div className="map-layout">
+              <div className="map-layout screen-enter">
                 <div className={`map-world ${transitioning ? 'map-zoom' : ''}`}>
                   <CastleMap
                     names={planNames}
@@ -559,7 +573,8 @@ function PortfolioInner() {
             ) : (
               <>
                 <div
-                  className="room-scene-zoom"
+                  key={room.id}
+                  className="room-scene-zoom screen-enter"
                   style={{
                     transition: reducedMotion ? 'none' : 'transform 450ms ease-in-out',
                     transform: selected?.art === 'orb' ? `scale(${reducedMotion ? 1 : 1.35})` : 'scale(1)',
