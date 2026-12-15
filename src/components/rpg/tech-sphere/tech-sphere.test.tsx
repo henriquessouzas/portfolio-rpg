@@ -29,18 +29,10 @@ afterEach(() => {
 });
 
 describe('TechSphere', () => {
-  it('renders the globe with a toggle to the list view', async () => {
+  it('renders the globe without a list toggle', async () => {
     render(<TechSphere items={items} reducedMotion={false} />);
-    expect(screen.getByRole('button', { name: 'Ver como lista' })).toBeInTheDocument();
     expect(await screen.findByLabelText('React')).toBeInTheDocument();
-  });
-
-  it('switches to the searchable list and back', async () => {
-    render(<TechSphere items={items} reducedMotion={false} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ver como lista' }));
-    expect(screen.getByLabelText('Buscar tecnologia')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver como esfera' }));
-    expect(screen.queryByLabelText('Buscar tecnologia')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver como lista' })).toBeNull();
   });
 
   it('renders nothing with reduced motion (the popup sidebar already lists everything)', () => {

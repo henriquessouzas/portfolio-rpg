@@ -1107,31 +1107,6 @@ progress::-webkit-progress-value {
   position: relative;
   z-index: 1;
 }
-.tech-sphere-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-}
-.tech-sphere-toggle {
-  border: 1px solid var(--outline);
-  background: color-mix(in oklab, var(--background) 66%, var(--surface));
-  color: var(--foreground);
-  padding: 0.55rem 0.8rem;
-  font: 11px/1.4 var(--font-pixel);
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 3px 3px 0 var(--outline);
-  min-height: 44px;
-}
-.tech-sphere-toggle:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--outline);
-}
-.tech-sphere-toggle:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--outline);
-}
 .tech-sphere-surface {
   position: relative;
   z-index: 1;
