@@ -64,6 +64,23 @@ const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
 type Screen = 'castle' | 'map' | 'room' | 'simple';
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Movement keys: WASD and the arrows. */
+const KEY_DIR: Record<string, Point> = {
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  w: { x: 0, y: -1 },
+  s: { x: 0, y: 1 },
+  a: { x: -1, y: 0 },
+  d: { x: 1, y: 0 },
+};
+const keyName = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
+/** Map walking speed, in map units per second (the map is 640 wide). */
+const MAP_SPEED = 170;
+/** Time per tile inside a room, shared by keyboard and click-to-walk so both feel the same. */
+const ROOM_STEP_MS = 125;
 const mapPoint = (point: Point) => ({
   left: `${(point.x / MAP_WIDTH) * 100}%`,
   top: `${(point.y / MAP_HEIGHT) * 100}%`,
@@ -138,10 +155,11 @@ function PortfolioInner() {
   const [mapTarget, setMapTarget] = useState<string | null>(null);
   const [focusRoom, setFocusRoom] = useState<RoomId | null>(null);
   const [showAchievement, setShowAchievement] = useState(false);
-  // Short walk cycle for keyboard steps, which don't go through a busy walk.
+  // True while a movement key is held: drives the walk cycle and skips the map's easing.
   const [stepping, setStepping] = useState(false);
+  const [facingLeft, setFacingLeft] = useState(false);
+  const held = useRef<string[]>([]);
   const [resumeLang, setResumeLang] = useState<ResumeLang | null>(null);
-  const stepTimer = useRef<number | undefined>(undefined);
   const operation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const directory = useTiltCards<HTMLElement>();
@@ -227,7 +245,7 @@ function PortfolioInner() {
     setSelectedTech(null);
     setBook(null);
     for (const tile of reducedMotion ? [fixture.approach] : path.slice(1)) {
-      if (!reducedMotion) await pause(100);
+      if (!reducedMotion) await pause(ROOM_STEP_MS);
       if (token !== operation.current) return;
       setRoomPosition(tile);
     }
@@ -246,7 +264,8 @@ function PortfolioInner() {
       setAnnouncement(t.noPathToRoom);
       return;
     }
-    const steps = sampleRoute(route, 22);
+    // ~14 map units every 80ms: close to the keyboard's MAP_SPEED.
+    const steps = sampleRoute(route, 14);
     const token = ++operation.current;
     setBusy(true);
     setTransitioning(false);
@@ -391,35 +410,12 @@ function PortfolioInner() {
       const stage = document.querySelector('.map-stage, .room-world')?.getBoundingClientRect();
       if (!stage || stage.bottom < 0 || stage.top > window.innerHeight) return;
 
-      const direction: Record<string, Point> = {
-        ArrowUp: { x: 0, y: -1 },
-        ArrowDown: { x: 0, y: 1 },
-        ArrowLeft: { x: -1, y: 0 },
-        ArrowRight: { x: 1, y: 0 },
-        w: { x: 0, y: -1 },
-        s: { x: 0, y: 1 },
-        a: { x: -1, y: 0 },
-        d: { x: 1, y: 0 },
-      };
-      const delta = direction[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-      if (delta) {
+      const key = keyName(event.key);
+      if (KEY_DIR[key]) {
         event.preventDefault();
-        if (screen === 'map') {
-          if (busy) return;
-          setPosition(moveBy(position, delta.x * 10, delta.y * 10));
-        } else {
-          const next = { x: roomPosition.x + delta.x, y: roomPosition.y + delta.y };
-          if (!isRoomWalkable(room.id, next)) return;
-          if (busy) {
-            // a key press takes over from a click-to-walk in progress
-            operation.current++;
-            setBusy(false);
-          }
-          setRoomPosition(next);
-        }
-        setStepping(true);
-        window.clearTimeout(stepTimer.current);
-        stepTimer.current = window.setTimeout(() => setStepping(false), 220);
+        // The frame loop below moves the hero while keys are held; the
+        // operating system's key repeat (slow start, then a burst) is ignored.
+        if (!held.current.includes(key)) held.current = [...held.current, key];
         return;
       }
       if (event.key !== 'Enter' || target?.closest('button, a')) return;
@@ -438,7 +434,129 @@ function PortfolioInner() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  useEffect(() => () => window.clearTimeout(stepTimer.current), []);
+  // Releasing keys, or the window losing focus, stops the hero.
+  useEffect(() => {
+    const release = (event: KeyboardEvent) => {
+      held.current = held.current.filter((k) => k !== keyName(event.key));
+    };
+    const clear = () => {
+      held.current = [];
+    };
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', clear);
+    };
+  }, []);
+
+  // Latest state for the frame loop, which must not restart on every render.
+  const game = useRef({ screen, busy, transitioning, blocked: false, roomId: room.id });
+  useEffect(() => {
+    game.current = { screen, busy, transitioning, blocked: Boolean(selected || resumeLang), roomId: room.id };
+  });
+
+  // Frame loop: constant speed on the map, a steady tile rhythm in rooms.
+  useEffect(() => {
+    if (screen !== 'map' && screen !== 'room') return;
+    let frame = 0;
+    let last = performance.now();
+    let carry = ROOM_STEP_MS; // the first tile goes at once
+    let moving = false;
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      const g = game.current;
+      let dx = 0;
+      let dy = 0;
+      for (const k of held.current) {
+        dx += KEY_DIR[k]?.x ?? 0;
+        dy += KEY_DIR[k]?.y ?? 0;
+      }
+      dx = Math.sign(dx);
+      dy = Math.sign(dy);
+      const wants = (dx !== 0 || dy !== 0) && !g.blocked && !g.transitioning;
+      if (wants) {
+        if (g.busy) {
+          // keys take over from a click-to-walk in progress
+          operation.current++;
+          setBusy(false);
+          setMapPath([]);
+          setMapTarget(null);
+        }
+        if (dx) setFacingLeft(dx < 0);
+        if (g.screen === 'map') {
+          const step = (MAP_SPEED * dt) / 1000 / (dx && dy ? Math.SQRT2 : 1);
+          setPosition((p) => moveBy(p, dx * step, dy * step));
+        } else {
+          carry += dt;
+          while (carry >= ROOM_STEP_MS) {
+            carry -= ROOM_STEP_MS;
+            const id = g.roomId;
+            setRoomPosition((p) => {
+              for (const next of [
+                { x: p.x + dx, y: p.y + dy },
+                { x: p.x + dx, y: p.y },
+                { x: p.x, y: p.y + dy },
+              ])
+                if ((next.x !== p.x || next.y !== p.y) && isRoomWalkable(id, next)) return next;
+              return p;
+            });
+          }
+        }
+      } else {
+        carry = ROOM_STEP_MS;
+      }
+      if (wants !== moving) {
+        moving = wants;
+        setStepping(wants);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      setStepping(false);
+    };
+  }, [screen]);
+
+  // Click-to-walk also turns the hero to face where he goes.
+  const lastSpot = useRef({ map: position, room: roomPosition });
+  useEffect(() => {
+    const prev = lastSpot.current;
+    const dx = screen === 'map' ? position.x - prev.map.x : roomPosition.x - prev.room.x;
+    if (dx) setFacingLeft(dx < 0);
+    lastSpot.current = { map: position, room: roomPosition };
+  }, [position, roomPosition, screen]);
+
+  // Camera: keep the hero on screen as he walks, without fighting the
+  // visitor's own scrolling (only a move of the hero scrolls the page).
+  const sceneKey = `${screen}:${room.id}`;
+  const lastScene = useRef(sceneKey);
+  useEffect(() => {
+    if (lastScene.current !== sceneKey) {
+      lastScene.current = sceneKey;
+      return;
+    }
+    if (selected || resumeLang || (screen !== 'map' && screen !== 'room')) return;
+    const hero = document.querySelector(screen === 'map' ? '.map-hero' : '.room-hero');
+    if (!hero) return;
+    const box = hero.getBoundingClientRect();
+    const header = document.querySelector('.site-header');
+    const headerBottom =
+      header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+    const dock = document.querySelector('.travel-dock')?.getBoundingClientRect();
+    // a dead zone in the middle of the screen: the camera only moves when he leaves it,
+    // so he keeps room ahead of him in the direction he walks
+    const margin = window.innerHeight * 0.22;
+    const top = Math.max(headerBottom, 0) + margin;
+    const bottom = (dock ? dock.top : window.innerHeight) - margin;
+    let shift = 0;
+    if (box.top < top) shift = box.top - top;
+    else if (box.bottom > bottom) shift = box.bottom - bottom;
+    if (shift) window.scrollBy({ top: shift, behavior: stepping || reducedMotion ? 'instant' : 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [position, roomPosition]);
 
   return (
     <div
@@ -672,7 +790,10 @@ function PortfolioInner() {
                       <span className="sr-only">{r.name}</span>
                     </button>
                   ))}
-                  <div className="map-hero" style={mapPoint(position)}>
+                  <div
+                    className={`map-hero${facingLeft ? ' faces-left' : ''}${stepping ? ' is-steered' : ''}`}
+                    style={mapPoint(position)}
+                  >
                     <Hero walking={(busy && !transitioning) || stepping} />
                   </div>
                 </div>
@@ -752,6 +873,7 @@ function PortfolioInner() {
                     walking={busy || stepping}
                     reducedMotion={reducedMotion}
                     nearObject={nearFixture?.object ?? null}
+                    facingLeft={facingLeft}
                     onPick={(obj, i) => void pickObject(obj, i, room)}
                   />
                 </div>
