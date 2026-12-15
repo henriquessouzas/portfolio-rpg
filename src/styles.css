@@ -4369,3 +4369,160 @@ button.book-link {
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* ===== Messenger: inline form that sends in the background ===== */
+.messenger-honey {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.messenger-form {
+  position: relative;
+}
+.messenger-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .messenger-row {
+    grid-template-columns: 1fr;
+  }
+}
+.messenger-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.messenger-count {
+  color: var(--muted-foreground);
+  font: 500 12px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.messenger-form input:focus-visible,
+.messenger-form textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.messenger-form input:user-invalid,
+.messenger-form textarea:user-invalid {
+  border-color: var(--ember);
+}
+.messenger-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--outline);
+  transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+}
+.messenger-submit:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--outline);
+}
+.messenger-error {
+  margin: 0;
+  color: var(--ember);
+  font-size: 14px;
+}
+.messenger-error a {
+  color: inherit;
+  font-weight: 600;
+}
+.messenger-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+  border: 2px solid var(--forest);
+  background: color-mix(in oklab, var(--forest) 12%, transparent);
+  animation: messenger-sent-in 260ms var(--ease-out) both;
+}
+.messenger-sent strong {
+  font-size: 17px;
+}
+.messenger-sent > span:not(.messenger-sent-icon) {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.messenger-sent-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--forest);
+  color: var(--surface);
+  border: 2px solid var(--outline);
+}
+.messenger-again {
+  margin-top: 6px;
+  padding: 8px 14px;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+@keyframes messenger-sent-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.messenger-or {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.messenger-email-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.messenger-email-row .messenger-link {
+  flex: 1;
+  min-width: 0;
+}
+.messenger-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.messenger-copy span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.messenger-copy {
+  justify-content: center;
+  min-width: 48px;
+}
+.messenger-email-row .messenger-address {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+/* GitHub and LinkedIn share a row under the email */
+.messenger-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.messenger-actions > .messenger-or,
+.messenger-actions > .messenger-email-row {
+  grid-column: 1 / -1;
+}
+
