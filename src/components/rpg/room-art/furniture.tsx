@@ -697,7 +697,7 @@ function Plant({ w, h }: Size) {
 }
 
 /** Draws one fixture of a room layout at its tile position. */
-export function Furniture({ fixture: f }: { fixture: Fixture }) {
+export function Furniture({ fixture: f, highlight = false }: { fixture: Fixture; highlight?: boolean }) {
   const w = f.w * 48;
   const h = f.h * 48;
   const size = { w, h };
@@ -766,5 +766,13 @@ export function Furniture({ fixture: f }: { fixture: Fixture }) {
     default:
       body = <CrateStack {...size} />;
   }
-  return <g transform={`translate(${f.x * 48} ${f.y * 48})`}>{body}</g>;
+  return (
+    <g
+      transform={`translate(${f.x * 48} ${f.y * 48})`}
+      filter={highlight ? 'url(#fixture-outline)' : undefined}
+      className={highlight ? 'fixture-lit' : undefined}
+    >
+      {body}
+    </g>
+  );
 }

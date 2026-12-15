@@ -1,11 +1,20 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls, Sparkles, Stars, useGLTF } from '@react-three/drei';
-import { Box3, CanvasTexture, Color, DoubleSide, Group, Mesh, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
-import { wall, doorway, base, mid, roof, keepBase, keepMid, keepRoof, tree, rock } from './castle-assets';
+import { Box3, BufferAttribute, CanvasTexture, ExtrudeGeometry, RingGeometry, Shape, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three';
+import { wall, base, mid, roof, keepBase, keepMid, keepRoof, tree, rock } from './castle-assets';
 
 type Palette = Record<'sky' | 'grass' | 'grassLight' | 'water' | 'foam' | 'earth' | 'path' | 'flag' | 'pole', string>;
 type Props = { reducedMotion: boolean; entering: boolean; reset: number; onReady: () => void; onFailure: () => void };
+
+/** Progress of the enter-castle sequence, 0..1, written by the camera rig and read by the gate. */
+type Entry = { current: number };
+/** Seconds the whole entry takes; portfolio.tsx waits a little longer before swapping screens. */
+export const ENTRY_SECONDS = 2.9;
+const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+/** Maps overall progress p onto a sub-range [a, b], clamped to 0..1. */
+const span = (p: number, a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
 
 const isNight = () => document.documentElement.classList.contains('dark');
 
@@ -74,16 +83,106 @@ function Flag({ position, palette, reducedMotion }: { position: [number, number,
   </group>;
 }
 
+const MOAT_IN = 3.2;
+const MOAT_OUT = 4.05;
+
+/**
+ * The moat: a faceted ring whose vertices ride three travelling sine waves,
+ * so light glints off the facets as they move. It also turns slowly, carrying
+ * the ripple texture round the castle like a current. Foam lines pulse at both banks.
+ */
+function Moat({ palette, reducedMotion }: { palette: Palette; reducedMotion: boolean }) {
+  const tex = useMemo(() => texture(palette, true), [palette]);
+  const geometry = useMemo(() => new RingGeometry(MOAT_IN, MOAT_OUT, 120, 5), []);
+  const base = useMemo(() => Float32Array.from(geometry.attributes.position.array), [geometry]);
+  const surface = useRef<Mesh>(null);
+  const foam = useRef<MeshBasicMaterial>(null);
+  const foamOuter = useRef<MeshBasicMaterial>(null);
+  const time = useRef(0);
+  useEffect(() => () => { tex.dispose(); geometry.dispose(); }, [tex, geometry]);
+  useFrame((_, delta) => {
+    if (reducedMotion) return;
+    time.current += Math.min(delta, .05);
+    const t = time.current;
+    const pos = geometry.attributes.position as BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3], y = base[i * 3 + 1];
+      const r = Math.hypot(x, y), a = Math.atan2(y, x);
+      // Calm at the banks, livelier mid-channel.
+      const edge = Math.sin(((r - MOAT_IN) / (MOAT_OUT - MOAT_IN)) * Math.PI);
+      const h = Math.sin(a * 9 + t * 1.4) * .5 + Math.sin(a * 23 - t * 2.1 + r * 4) * .3 + Math.sin(r * 11 + t * 1.8) * .2;
+      pos.setZ(i, h * .022 * edge);
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    if (surface.current) surface.current.rotation.z += Math.min(delta, .05) * .035;
+    const pulse = .45 + Math.sin(t * 1.6) * .15;
+    if (foam.current) foam.current.opacity = pulse;
+    if (foamOuter.current) foamOuter.current.opacity = .9 - pulse;
+  });
+  return <>
+    <mesh position-y={-.01} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_IN - .02, MOAT_OUT + .02, 96]}/><meshStandardMaterial color={palette.earth} roughness={1}/></mesh>
+    <mesh ref={surface} geometry={geometry} position-y={.03} rotation-x={-Math.PI / 2} receiveShadow>
+      <meshStandardMaterial map={tex} color="#9fc4ff" metalness={.35} roughness={.12} flatShading transparent opacity={.94}/>
+    </mesh>
+    <mesh position-y={.045} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_IN, MOAT_IN + .06, 96]}/><meshBasicMaterial ref={foam} color={palette.foam} transparent opacity={.45} depthWrite={false}/></mesh>
+    <mesh position-y={.045} rotation-x={-Math.PI / 2}><ringGeometry args={[MOAT_OUT - .06, MOAT_OUT, 96]}/><meshBasicMaterial ref={foamOuter} color={palette.foam} transparent opacity={.45} depthWrite={false}/></mesh>
+  </>;
+}
+
 function Landscape({ palette, reducedMotion }: { palette: Palette; reducedMotion: boolean }) {
   const grass = useMemo(() => texture(palette), [palette]);
-  const water = useMemo(() => texture(palette, true), [palette]);
-  useEffect(() => () => { grass.dispose(); water.dispose(); }, [grass, water]);
-  useFrame((_, delta) => { if (!reducedMotion) water.offset.x += Math.min(delta, .05) * .018; });
+  useEffect(() => () => { grass.dispose(); }, [grass]);
   return <>
     <mesh position-y={-.42} receiveShadow><cylinderGeometry args={[5.2, 4.8, .8, 48]}/><meshStandardMaterial color={palette.earth} roughness={1} flatShading/></mesh>
     <mesh rotation-x={-Math.PI / 2} receiveShadow><circleGeometry args={[5.2, 48]}/><meshStandardMaterial map={grass} roughness={1}/></mesh>
-    <mesh position-y={.025} rotation-x={-Math.PI / 2}><ringGeometry args={[3.2, 4.05, 64]}/><meshStandardMaterial map={water} metalness={.22} roughness={.24}/></mesh>
+    {/* courtyard paving inside the curtain walls */}
+    <mesh position-y={.012} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[3.7, 3.7]}/><meshStandardMaterial color={palette.path} roughness={.95}/></mesh>
+    {/* path from the bridge to the island edge */}
+    <mesh position={[0, .014, 4.62]} rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[.62, 1.15]}/><meshStandardMaterial color={palette.path} roughness={.95}/></mesh>
+    <Moat palette={palette} reducedMotion={reducedMotion}/>
   </>;
+}
+
+// ── Great-hall wings ─────────────────────────────────────────────────────────
+// Two halls built against the keep, standing on the courtyard, each with a
+// gabled roof that sits on its walls (the old roof pieces floated in mid-air).
+
+const HALL_WALL = '#e6c39c';
+const HALL_TRIM = '#b98d66';
+const HALL_ROOF = '#3d55c7';
+
+function GreatHall({ side, night }: { side: -1 | 1; night: boolean }) {
+  const W = .62, D = 1.15, H = .92;
+  const roofGeo = useMemo(() => {
+    const shape = new Shape();
+    shape.moveTo(-W / 2 - .07, 0); shape.lineTo(0, .42); shape.lineTo(W / 2 + .07, 0); shape.lineTo(-W / 2 - .07, 0);
+    const g = new ExtrudeGeometry(shape, { depth: D + .12, bevelEnabled: false });
+    g.translate(0, 0, -(D + .12) / 2);
+    return g;
+  }, []);
+  useEffect(() => () => roofGeo.dispose(), [roofGeo]);
+  return <group position={[side * 1.16, .065, -.62]}>
+    <mesh position-y={H / 2} castShadow receiveShadow><boxGeometry args={[W, H, D]}/><meshStandardMaterial color={HALL_WALL} roughness={.9}/></mesh>
+    <mesh position-y={.06} castShadow receiveShadow><boxGeometry args={[W + .04, .12, D + .04]}/><meshStandardMaterial color={HALL_TRIM} roughness={.95}/></mesh>
+    <mesh position-y={H + .02} castShadow><boxGeometry args={[W + .06, .05, D + .06]}/><meshStandardMaterial color={HALL_TRIM} roughness={.9}/></mesh>
+    <mesh geometry={roofGeo} position-y={H + .04} castShadow><meshStandardMaterial color={HALL_ROOF} roughness={.7} flatShading/></mesh>
+    {/* arched windows on the courtyard side, lit at night */}
+    {[-.3, 0, .3].map(z => <group key={z} position={[-side * (W / 2 + .003), .52, z]} rotation-y={-side * Math.PI / 2}>
+      <mesh><planeGeometry args={[.12, .24]}/><meshStandardMaterial color={night ? '#ffc56b' : '#3a2c22'} emissive={night ? '#ff9a3c' : '#000000'} emissiveIntensity={night ? 1.4 : 0}/></mesh>
+      <mesh position-y={.12}><circleGeometry args={[.06, 12, 0, Math.PI]}/><meshStandardMaterial color={night ? '#ffc56b' : '#3a2c22'} emissive={night ? '#ff9a3c' : '#000000'} emissiveIntensity={night ? 1.4 : 0}/></mesh>
+    </group>)}
+  </group>;
+}
+
+/** Iron lanterns either side of the bridge; they glow at night. */
+function Lantern({ x, night }: { x: number; night: boolean }) {
+  return <group position={[x, .02, 4.35]}>
+    <mesh position-y={.28} castShadow><cylinderGeometry args={[.025, .03, .56, 6]}/><meshStandardMaterial color="#2a2420" roughness={.6} metalness={.4}/></mesh>
+    <mesh position-y={.62}><boxGeometry args={[.11, .14, .11]}/><meshStandardMaterial color={night ? '#ffcf7a' : '#cdbb9a'} emissive={night ? '#ffb04a' : '#000000'} emissiveIntensity={night ? 2.2 : 0}/></mesh>
+    <mesh position-y={.72}><coneGeometry args={[.1, .08, 4]}/><meshStandardMaterial color="#2a2420" roughness={.6} metalness={.4}/></mesh>
+    {night && <pointLight position={[0, .64, 0]} color="#ffb04a" intensity={1.4} distance={1.6} decay={1.6}/>}
+  </group>;
 }
 
 // ─── Gate entrance: portal frame, wooden doors, and bridge ──────────────────
@@ -114,7 +213,7 @@ function StonePortal({ palette }: { palette: Palette }) {
   const FD = 0.06;   // frame projection depth (toward camera)
 
   const Y = 0.065;   // ground offset
-  const Z = 2.00;    // wall face
+  const Z = 2.32;    // front face of the gatehouse
 
   // Quoin block positions on each pier (decorative raised blocks)
   const quoinY = [0.18, 0.46, 0.74, 1.00];
@@ -159,22 +258,80 @@ function StonePortal({ palette }: { palette: Palette }) {
   );
 }
 
-// ── 2. Static wooden gate ────────────────────────────────────────────────────
+// ── 1b. Gatehouse ───────────────────────────────────────────────────────────
+// Built from boxes so it has a real opening the camera can fly through:
+// two piers, a lintel with merlons, and a short dark tunnel behind the doors.
+
+const GATE_STONE = '#e6c39c';
+const GATE_STONE_DARK = '#c9a27e';
+
+function Gatehouse() {
+  const Y = 0.065;
+  const H = 1.7;      // gatehouse height
+  const D = 0.65;     // wall depth (front face at z = 2 + D / 2)
+  const OPEN_W = 0.72;
+  const OPEN_H = 1.1;
+  const pierW = (1.5 - OPEN_W) / 2;
+  const merlons = [-0.6, -0.3, 0, 0.3, 0.6];
+  return (
+    <group name="gatehouse" position={[0, Y, 2]}>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (OPEN_W / 2 + pierW / 2), H / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[pierW, H, D]} />
+          <meshStandardMaterial color={GATE_STONE} roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh position={[0, OPEN_H + (H - OPEN_H) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[OPEN_W, H - OPEN_H, D]} />
+        <meshStandardMaterial color={GATE_STONE} roughness={0.9} />
+      </mesh>
+      {merlons.map((x) => (
+        <mesh key={x} position={[x, H + 0.08, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.16, D]} />
+          <meshStandardMaterial color={GATE_STONE_DARK} roughness={0.9} />
+        </mesh>
+      ))}
+      {/* tunnel: floor, walls and ceiling in shadow */}
+      <mesh position={[0, 0.005, -0.1]} receiveShadow>
+        <boxGeometry args={[OPEN_W, 0.01, D + 0.2]} />
+        <meshStandardMaterial color="#5a4636" roughness={1} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (OPEN_W / 2 - 0.005), OPEN_H / 2, -0.05]}>
+          <boxGeometry args={[0.01, OPEN_H, D]} />
+          <meshStandardMaterial color="#4a3426" roughness={1} />
+        </mesh>
+      ))}
+      <mesh position={[0, OPEN_H - 0.005, -0.05]}>
+        <boxGeometry args={[OPEN_W, 0.01, D]} />
+        <meshStandardMaterial color="#3a281e" roughness={1} />
+      </mesh>
+    </group>
+  );
+}
+
+// ── 2. Wooden gate ──────────────────────────────────────────────────────────
 // Two closed door leaves, fully procedural, no animation.
 // Each leaf: main panel + plank lines + cross-rails + metal hinges.
 
-function WoodenDoorLeaf({ side }: { side: -1 | 1 }) {
+function WoodenDoorLeaf({ side, entry }: { side: -1 | 1; entry: Entry }) {
   // Leaf dimensions
   const W = 0.325;   // width — two leaves cover 0.65 of the 0.72 opening
-  const H = 1.44;    // height — 1/3 taller than original 1.08
+  const H = 1.09;    // fills the 1.1 opening of the gatehouse
   const D = 0.055;   // depth (3D thickness)
 
-  // The doorway GLB has scaleZ=0.65, so the wall depth is 0.65 units.
-  // The doorway is centred at z=2.0, so its front face is at z = 2.0 + 0.65/2 = 2.325.
+  // The gatehouse is 0.65 deep and centred at z=2.0, so its front face is at z = 2.325.
   // Place the gate right at that front face so it is fully visible.
-  const CX = side * (W / 2 + 0.01);
+  const HINGE = side * (W + 0.01);
   const Z  = 2.30;   // front face of the doorway arch
   const Y  = 0.065 + H / 2;
+  const pivot = useRef<Group>(null);
+  // Leaves swing inward (towards -z) around their outer hinge, with a small overshoot.
+  useFrame(() => {
+    if (!pivot.current) return;
+    const open = easeOutBack(span(entry.current, 0.22, 0.62));
+    pivot.current.rotation.y = -side * open * 1.45;
+  });
 
   const WOOD_DARK  = '#4a3020';
   const WOOD_MID   = '#5c3c22';
@@ -185,7 +342,8 @@ function WoodenDoorLeaf({ side }: { side: -1 | 1 }) {
   const railY  = [H * 0.18 - H / 2, H * 0.50 - H / 2, H * 0.82 - H / 2];
 
   return (
-    <group position={[CX, Y, Z]} name={`door-leaf-${side < 0 ? 'left' : 'right'}`}>
+    <group ref={pivot} position={[HINGE, Y, Z]}>
+    <group position={[-side * W / 2, 0, -D / 2]} name={`door-leaf-${side < 0 ? 'left' : 'right'}`}>
       {/* Main panel */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[W, H, D]} />
@@ -222,14 +380,28 @@ function WoodenDoorLeaf({ side }: { side: -1 | 1 }) {
         <meshStandardMaterial color="#1a0f08" roughness={1} metalness={0} />
       </mesh>
     </group>
+    </group>
   );
 }
 
-function CastleGate() {
+function CastleGate({ entry }: { entry: Entry }) {
+  const glow = useRef<MeshBasicMaterial>(null);
+  const light = useRef<PointLight>(null);
+  // Warm hall light spills out as the leaves part.
+  useFrame(() => {
+    const p = span(entry.current, 0.2, 0.6);
+    if (glow.current) glow.current.opacity = p * 0.95;
+    if (light.current) light.current.intensity = p * 3.5;
+  });
   return (
     <group name="castle-gate">
-      <WoodenDoorLeaf side={-1} />
-      <WoodenDoorLeaf side={1}  />
+      <mesh position={[0, 0.065 + 0.55, 1.72]}>
+        <planeGeometry args={[0.72, 1.1]} />
+        <meshBasicMaterial ref={glow} color="#ffcf7a" transparent opacity={0} toneMapped={false} />
+      </mesh>
+      <pointLight ref={light} position={[0, 0.6, 1.95]} color="#ffb860" intensity={0} distance={2.6} decay={1.6} />
+      <WoodenDoorLeaf side={-1} entry={entry} />
+      <WoodenDoorLeaf side={1} entry={entry} />
     </group>
   );
 }
@@ -295,7 +467,7 @@ function GateBridge({ palette }: { palette: Palette }) {
 
 
 
-function Castle({ palette, reducedMotion, onReady }: { palette: Palette; reducedMotion: boolean; onReady: () => void }) {
+function Castle({ palette, reducedMotion, onReady, entry, night }: { palette: Palette; reducedMotion: boolean; onReady: () => void; entry: Entry; night: boolean }) {
   useEffect(() => { onReady(); }, [onReady]);
   const corners: [number, number, number][] = [[-2, .06, -2], [2, .06, -2], [-2, .06, 2], [2, .06, 2]];
   return <>
@@ -311,18 +483,20 @@ function Castle({ palette, reducedMotion, onReady }: { palette: Palette; reduced
       <Piece url={wall.url} position={[-2, .06, x]} scale={[1, .9, .45]} rotation={Math.PI / 2}/>
       <Piece url={wall.url} position={[2, .06, x]} scale={[1, .9, .45]} rotation={Math.PI / 2}/>
     </group>)}
-    <Piece url={doorway.url} position={[-.375, .06, 2]} scale={[1.5, 1.3, .65]}/>
-    <Piece url={doorway.url} position={[.375, .06, 2]} scale={[1.5, 1.3, .65]} rotation={Math.PI}/>
+    <Gatehouse />
     <StonePortal palette={palette}/>
     <GateBridge palette={palette}/>
-    <CastleGate />
+    <CastleGate entry={entry} />
     <group position={[0, .06, -.65]}>
       <Piece url={keepBase.url} position={[0, 0, 0]} scale={[1.7, 1.3, 1.5]}/>
       <Piece url={keepMid.url} position={[0, 1.3, 0]} scale={[1.7, 1.25, 1.5]}/>
       <Piece url={keepRoof.url} position={[0, 2.55, 0]} scale={[1.8, 1.1, 1.6]}/>
       <Flag position={[0, 4.04, 0]} palette={palette} reducedMotion={reducedMotion}/>
     </group>
-    {[-1, 1].map(side => <Piece key={side} url={keepRoof.url} position={[side * 1.05, 1.22, -.65]} scale={[.8, .75, 1.3]}/>)}
+    <GreatHall side={-1} night={night}/>
+    <GreatHall side={1} night={night}/>
+    <Lantern x={-.48} night={night}/>
+    <Lantern x={.48} night={night}/>
     {Array.from({ length: 10 }, (_, i) => {
       const angle = (i / 10) * Math.PI * 2 + .5;
       return <Piece key={i} url={tree.url} position={[Math.cos(angle) * 4.45, .05, Math.sin(angle) * 4.45]} scale={.65 + (i % 3) * .12} sway reducedMotion={reducedMotion}/>;
@@ -331,28 +505,45 @@ function Castle({ palette, reducedMotion, onReady }: { palette: Palette; reduced
   </>;
 }
 
-function CameraRig({ entering, reset, reducedMotion }: Pick<Props, 'entering' | 'reset' | 'reducedMotion'>) {
+function CameraRig({ entering, reset, reducedMotion, entry }: Pick<Props, 'entering' | 'reset' | 'reducedMotion'> & { entry: Entry }) {
   const { camera, size, invalidate } = useThree();
   const controls = useRef<React.ElementRef<typeof OrbitControls>>(null);
-  const initial = useMemo(() => new Vector3(8, 6.8, 10).multiplyScalar(size.width < 600 ? 1.35 : 1), [size.width]);
-  const target = useMemo(() => new Vector3(0, 1.2, 0), []);
-  const door = useMemo(() => new Vector3(.1, 1.15, 4.5), []);
+  const initial = useMemo(() => new Vector3(7.2, 5.6, 8.6).multiplyScalar(size.width < 600 ? 1.3 : .92), [size.width]);
+  const target = useMemo(() => new Vector3(0, .55, .3), []);
   const elapsed = useRef(0);
-  useEffect(() => { elapsed.current = 0; }, [entering]);
+  const path = useRef<{ eye: CatmullRomCurve3; look: CatmullRomCurve3 } | null>(null);
+  useEffect(() => {
+    elapsed.current = 0;
+    entry.current = 0;
+    path.current = null;
+  }, [entering, entry]);
   useEffect(() => { camera.position.copy(initial); controls.current?.target.copy(target); controls.current?.update(); invalidate(); }, [reset, initial, camera, target, invalidate]);
   useFrame((_, rawDelta) => {
     if (!entering || reducedMotion) return;
-    elapsed.current += Math.min(rawDelta, .05);
-    camera.position.lerp(door, 1 - Math.exp(-3 * Math.min(rawDelta, .05)));
-    camera.lookAt(0, .85, 2);
-    if (elapsed.current > 1.4) door.z = Math.max(2.7, door.z - Math.min(rawDelta, .05) * 1.8);
+    // Built on the first frame so the flight starts wherever the visitor left the orbit.
+    if (!path.current) {
+      const from = camera.position.clone();
+      const look = controls.current?.target.clone() ?? target.clone();
+      path.current = {
+        eye: new CatmullRomCurve3([from, new Vector3(from.x * 0.45, 2.6, 7.4), new Vector3(0, 1.25, 5.2), new Vector3(0, 0.95, 3.3), new Vector3(0, 0.85, 1.6)]),
+        look: new CatmullRomCurve3([look, new Vector3(0, 1.0, 2.2), new Vector3(0, 0.85, 1.0), new Vector3(0, 0.8, -1)]),
+      };
+    }
+    elapsed.current += Math.min(rawDelta, 0.05);
+    const p = Math.min(1, elapsed.current / ENTRY_SECONDS);
+    entry.current = p;
+    // Approach first, hold while the gate opens, then glide through it.
+    const t = easeInOutCubic(p < 0.5 ? span(p, 0, 0.5) * 0.62 : 0.62 + span(p, 0.5, 1) * 0.38);
+    camera.position.copy(path.current.eye.getPointAt(t));
+    camera.lookAt(path.current.look.getPointAt(t));
   });
-  return <OrbitControls ref={controls} enabled={!entering} target={[0, 1.2, 0]} enablePan={false} enableZoom={false} minPolarAngle={.6} maxPolarAngle={1.35} enableDamping={!reducedMotion} autoRotate={false}/>;
+  return <OrbitControls ref={controls} enabled={!entering} target={[0, .55, .3]} enablePan={false} enableZoom={false} minPolarAngle={.6} maxPolarAngle={1.35} enableDamping={!reducedMotion} autoRotate={false}/>;
 }
 
 export default function CastleWorld3D(props: Props) {
   const [palette, setPalette] = useState<Palette>(readPalette);
   const [night, setNight] = useState(isNight);
+  const entry = useRef(0);
   useEffect(() => {
     // Relê as cores quando o tema (classe "dark" em <html>) muda.
     const observer = new MutationObserver(() => { setPalette(readPalette()); setNight(isNight()); });
@@ -371,7 +562,7 @@ export default function CastleWorld3D(props: Props) {
     <directionalLight color={night ? '#b8c8ff' : '#ffffff'} position={[-5, 10, 6]} intensity={night ? 1.4 : 2.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7} shadow-bias={-.0003}/>
     <Environment resolution={64}><Lightformer position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} intensity={.7}/><Lightformer color={palette.sky} position={[-5, 3, 0]} rotation-y={Math.PI / 2} scale={[10, 10, 1]} intensity={.5}/></Environment>
     <Landscape palette={palette} reducedMotion={props.reducedMotion}/>
-    <Suspense fallback={null}><Castle palette={palette} reducedMotion={props.reducedMotion} onReady={props.onReady}/></Suspense>
-    <CameraRig entering={props.entering} reducedMotion={props.reducedMotion} reset={props.reset}/>
+    <Suspense fallback={null}><Castle palette={palette} reducedMotion={props.reducedMotion} onReady={props.onReady} entry={entry} night={night}/></Suspense>
+    <CameraRig entering={props.entering} reducedMotion={props.reducedMotion} reset={props.reset} entry={entry}/>
   </Canvas>;
 }

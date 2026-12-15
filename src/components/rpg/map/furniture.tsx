@@ -19,6 +19,7 @@ export function Bookshelf({
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx="1" fill={CLR.furnDk} />
+      <rect x={x} y={y} width={w} height="1.2" fill={CLR.furnLt} opacity=".5" />
       {Array.from({ length: count }, (_, i) =>
         vertical ? (
           <rect
@@ -51,9 +52,11 @@ export function Bookshelf({
 export function Pillar({ cx, cy, r = 8 }: { cx: number; cy: number; r?: number }) {
   return (
     <g>
-      <circle cx={cx} cy={cy} r={r + 2} fill={CLR.void} opacity=".5" />
-      <circle cx={cx} cy={cy} r={r} fill="#2a2418" />
-      <circle cx={cx - r * 0.3} cy={cy - r * 0.3} r={r * 0.35} fill="#3a3020" opacity=".6" />
+      {/* plinth, shaft seen from above, and a lit capital */}
+      <rect x={cx - r - 1.5} y={cy - r - 1.5} width={(r + 1.5) * 2} height={(r + 1.5) * 2} rx="2" fill="#8c7558" />
+      <circle cx={cx} cy={cy} r={r} fill="#d8c6a0" stroke="#7a6548" strokeWidth=".8" />
+      <circle cx={cx} cy={cy} r={r * 0.62} fill="none" stroke="#a8916c" strokeWidth=".8" />
+      <circle cx={cx - r * 0.3} cy={cy - r * 0.3} r={r * 0.3} fill="#f2e6c8" opacity=".7" />
     </g>
   );
 }
@@ -61,17 +64,21 @@ export function Pillar({ cx, cy, r = 8 }: { cx: number; cy: number; r?: number }
 export function TableRect({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
     <g>
-      <rect x={x + 3} y={y + 3} width={w} height={h} rx="2" fill={CLR.furnDk} opacity=".5" />
-      <rect x={x} y={y} width={w} height={h} rx="2" fill={CLR.furn} />
-      <rect
-        x={x + 3}
-        y={y + 3}
-        width={w - 6}
-        height={h - 6}
-        rx="1"
-        fill={CLR.furnLt}
-        opacity=".15"
-      />
+      {/* legs, then the front edge of the top, then the top with its grain */}
+      <rect x={x + 2} y={y + h} width="3" height="4" fill={CLR.furnDk} />
+      <rect x={x + w - 5} y={y + h} width="3" height="4" fill={CLR.furnDk} />
+      <rect x={x} y={y + h - 3} width={w} height="5" rx="1.5" fill="#5e3c24" />
+      <rect x={x} y={y} width={w} height={h - 1} rx="2" fill={CLR.furn} />
+      {Array.from({ length: Math.max(1, Math.floor(h / 7)) }, (_, i) => (
+        <path
+          key={i}
+          d={`M${x + 3} ${y + 4 + i * 7}h${w - 6}`}
+          stroke={CLR.furnDk}
+          strokeWidth=".5"
+          opacity=".45"
+        />
+      ))}
+      <rect x={x} y={y} width={w} height="1.4" rx="1" fill={CLR.furnLt} opacity=".8" />
     </g>
   );
 }
@@ -99,8 +106,11 @@ export function WallTorch({ cx, cy }: { cx: number; cy: number }) {
 export function Chest({ x, y, w = 28, h = 18 }: { x: number; y: number; w?: number; h?: number }) {
   return (
     <g>
-      <rect x={x + 2} y={y + 2} width={w} height={h} rx="2" fill={CLR.furnDk} opacity=".5" />
-      <rect x={x} y={y} width={w} height={h} rx="2" fill={CLR.furn} />
+      {/* lid on top, front face below, iron bands across both */}
+      <rect x={x} y={y} width={w} height={h} rx="2" fill="#5e3c24" />
+      <rect x={x} y={y} width={w} height={h / 3} rx="2" fill={CLR.furn} />
+      <rect x={x} y={y} width={w} height="1.2" fill={CLR.furnLt} opacity=".8" />
+      <path d={`M${x + 5} ${y}v${h}M${x + w - 5} ${y}v${h}`} stroke="#3a3530" strokeWidth="2" />
       <line x1={x} y1={y + h / 3} x2={x + w} y2={y + h / 3} stroke={CLR.furnDk} strokeWidth="1.2" />
       <rect x={x + w / 2 - 3} y={y + h / 3 - 3} width="6" height="5" rx="1" fill={CLR.furnDk} />
       <circle cx={x + w / 2} cy={y + h / 3 - 1} r="1.5" fill={CLR.gold} />

@@ -10,16 +10,30 @@ export function Hero({ walking = false }: { walking?: boolean }) {
       shapeRendering="crispEdges"
     >
       <ellipse cx="12" cy="31.5" rx="7" ry="1.5" className="sprite-shadow" />
+      <g className="hero-torso">
+      <g className="hero-arm hero-arm-l">
+        <path d="M5 16h2v1h-2zM4 17h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM3 19h1v1h-1zM6 19h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM3 22h1v1h-1zM6 22h1v1h-1zM4 23h2v1h-2z" className="hero-o" />
+        <path d="M4 21h2v1h-2zM4 22h2v1h-2z" className="fill-hero-skin" />
+        <path d="M5 17h2v1h-2zM4 18h2v1h-2zM4 19h2v1h-2zM4 20h2v1h-2z" className="hero-tunic" />
+      </g>
       <g className="hero-body">
-        <path d="M8 1h2v1h-2zM11 1h2v1h-2zM14 1h2v1h-2zM7 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM6 3h1v1h-1zM17 3h1v1h-1zM5 4h1v1h-1zM18 4h1v1h-1zM5 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM19 6h1v1h-1zM4 7h1v1h-1zM19 7h1v1h-1zM4 8h1v1h-1zM19 8h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM15 9h1v1h-1zM19 9h1v1h-1zM4 10h1v1h-1zM9 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM4 11h1v1h-1zM19 11h1v1h-1zM5 12h1v1h-1zM18 12h1v1h-1zM5 13h1v1h-1zM11 13h2v1h-2zM18 13h1v1h-1zM6 14h1v1h-1zM17 14h1v1h-1zM7 15h2v1h-2zM15 15h2v1h-2zM5 16h2v1h-2zM17 16h2v1h-2zM4 17h1v1h-1zM19 17h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM3 19h1v1h-1zM6 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM3 22h1v1h-1zM6 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM4 23h2v1h-2zM7 23h1v1h-1zM17 23h1v1h-1zM19 23h2v1h-2zM7 24h1v1h-1zM17 24h1v1h-1z" className="hero-o" />
+        <path d="M8 1h2v1h-2zM11 1h2v1h-2zM14 1h2v1h-2zM7 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM6 3h1v1h-1zM17 3h1v1h-1zM5 4h1v1h-1zM18 4h1v1h-1zM5 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM19 6h1v1h-1zM4 7h1v1h-1zM19 7h1v1h-1zM4 8h1v1h-1zM19 8h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM15 9h1v1h-1zM19 9h1v1h-1zM4 10h1v1h-1zM9 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM4 11h1v1h-1zM19 11h1v1h-1zM5 12h1v1h-1zM18 12h1v1h-1zM5 13h1v1h-1zM11 13h2v1h-2zM18 13h1v1h-1zM6 14h1v1h-1zM17 14h1v1h-1zM7 15h2v1h-2zM15 15h2v1h-2zM7 23h1v1h-1zM7 24h1v1h-1z" className="hero-o" />
         <path d="M8 2h2v1h-2zM11 2h2v1h-2zM14 2h2v1h-2zM9 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1z" className="hero-hair-hi" />
         <path d="M7 3h2v1h-2zM10 3h2v1h-2zM13 3h2v1h-2zM16 3h1v1h-1zM6 4h12v1h-12zM6 5h12v1h-12zM5 6h3v1h-3zM16 6h3v1h-3zM5 7h2v1h-2zM17 7h2v1h-2zM5 8h1v1h-1zM18 8h1v1h-1zM5 9h1v1h-1zM18 9h1v1h-1zM5 10h1v1h-1zM18 10h1v1h-1z" className="fill-hero-hair" />
-        <path d="M8 6h8v1h-8zM7 7h10v1h-10zM6 8h12v1h-12zM6 9h2v1h-2zM10 9h4v1h-4zM16 9h2v1h-2zM6 10h2v1h-2zM10 10h4v1h-4zM16 10h2v1h-2zM6 11h12v1h-12zM6 12h5v1h-5zM13 12h5v1h-5zM6 13h5v1h-5zM13 13h5v1h-5zM8 14h8v1h-8zM10 15h4v1h-4zM11 16h2v1h-2zM4 21h2v1h-2zM18 21h1v1h-1zM4 22h2v1h-2zM18 22h1v1h-1z" className="fill-hero-skin" />
+        <path d="M8 6h8v1h-8zM7 7h10v1h-10zM6 8h12v1h-12zM6 9h2v1h-2zM10 9h4v1h-4zM16 9h2v1h-2zM6 10h2v1h-2zM10 10h4v1h-4zM16 10h2v1h-2zM6 11h12v1h-12zM6 12h5v1h-5zM13 12h5v1h-5zM6 13h5v1h-5zM13 13h5v1h-5zM8 14h8v1h-8zM10 15h4v1h-4zM11 16h2v1h-2z" className="fill-hero-skin" />
         <path d="M8 9h1v1h-1zM14 9h1v1h-1zM8 10h1v1h-1zM14 10h1v1h-1z" className="fill-hero-eye" />
-        <path d="M5 11h1v1h-1zM18 11h1v1h-1zM11 12h2v1h-2zM7 14h1v1h-1zM16 14h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1zM19 21h1v1h-1zM19 22h1v1h-1z" className="fill-hero-skin-shade" />
-        <path d="M7 16h4v1h-4zM13 16h4v1h-4zM5 17h6v1h-6zM13 17h5v1h-5zM4 18h2v1h-2zM7 18h4v1h-4zM13 18h4v1h-4zM4 19h2v1h-2zM7 19h10v1h-10zM4 20h2v1h-2zM7 20h9v1h-9zM7 22h4v1h-4zM13 22h3v1h-3zM9 23h6v1h-6zM9 24h6v1h-6z" className="hero-tunic" />
+        <path d="M5 11h1v1h-1zM18 11h1v1h-1zM11 12h2v1h-2zM7 14h1v1h-1zM16 14h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1z" className="fill-hero-skin-shade" />
+        <path d="M7 16h4v1h-4zM13 16h4v1h-4zM7 17h4v1h-4zM13 17h4v1h-4zM7 18h4v1h-4zM13 18h4v1h-4zM7 19h10v1h-10zM7 20h9v1h-9zM7 22h4v1h-4zM13 22h3v1h-3zM9 23h6v1h-6zM9 24h6v1h-6z" className="hero-tunic" />
         <path d="M11 17h2v1h-2zM11 18h2v1h-2zM7 21h10v1h-10zM11 22h2v1h-2z" className="fill-gold" />
-        <path d="M18 17h1v1h-1zM18 18h2v1h-2zM18 19h2v1h-2zM16 20h1v1h-1zM18 20h2v1h-2zM16 22h1v1h-1zM8 23h1v1h-1zM15 23h2v1h-2zM8 24h1v1h-1zM15 24h2v1h-2z" className="hero-tunic-shade" />
+        <path d="M16 20h1v1h-1zM16 22h1v1h-1zM8 23h1v1h-1zM15 23h2v1h-2zM8 24h1v1h-1zM15 24h2v1h-2z" className="hero-tunic-shade" />
+      </g>
+      <g className="hero-arm hero-arm-r">
+        <path d="M17 16h2v1h-2zM19 17h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM17 23h1v1h-1zM19 23h2v1h-2zM17 24h1v1h-1z" className="hero-o" />
+        <path d="M18 21h1v1h-1zM18 22h1v1h-1z" className="fill-hero-skin" />
+        <path d="M19 21h1v1h-1zM19 22h1v1h-1z" className="fill-hero-skin-shade" />
+        <path d="M17 17h1v1h-1z" className="hero-tunic" />
+        <path d="M18 17h1v1h-1zM18 18h2v1h-2zM18 19h2v1h-2zM18 20h2v1h-2z" className="hero-tunic-shade" />
+      </g>
       </g>
       <g className="hero-leg hero-leg-l">
         <path d="M7 25h1v1h-1zM7 26h1v1h-1zM11 26h1v1h-1zM7 27h1v1h-1zM11 27h1v1h-1zM7 28h1v1h-1zM10 28h1v1h-1zM6 29h1v1h-1zM10 29h1v1h-1zM6 30h1v1h-1zM10 30h1v1h-1zM6 31h5v1h-5z" className="hero-o" />
