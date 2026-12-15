@@ -56,6 +56,7 @@ import { parseHash, formatHash } from '@/lib/deep-link';
 import { canUse3D } from '@/lib/webgl';
 import { scrollToTop, useScrollReveal, useScrolledPast, useTiltCards } from './motion/pointer';
 import { RoomsMenu } from './motion/rooms-menu';
+import { TravelDock } from './travel-dock';
 import { TechIcon, techColor } from './tech-icon';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
@@ -234,8 +235,8 @@ function PortfolioInner() {
     setBusy(false);
     setAnnouncement(artifact.title);
   }
-  async function goToRoom(destination: Room) {
-    const route = planRoute(position, ROOM_STAND[destination.id]);
+  async function goToRoom(destination: Room, from: Point = position, delay = 0) {
+    const route = planRoute(from, ROOM_STAND[destination.id]);
     if (!route.length) {
       setAnnouncement(t.noPathToRoom);
       return;
@@ -247,6 +248,9 @@ function PortfolioInner() {
     setMapTarget(destination.id);
     setMapPath(steps);
     setAnnouncement(t.headingTo(destination.name));
+    // Let the map settle in before the walk starts when arriving from a room.
+    if (delay && !reducedMotion) await pause(delay);
+    if (token !== operation.current) return;
     for (const point of reducedMotion ? steps.slice(-1) : steps) {
       if (!reducedMotion) await pause(80);
       if (token !== operation.current) return;
@@ -295,6 +299,40 @@ function PortfolioInner() {
       })
     : [];
 
+  /** Brings the game stage back into view when the visitor has scrolled past it. */
+  function revealStage() {
+    requestAnimationFrame(() => {
+      const stage = document.querySelector<HTMLElement>('.game-hud');
+      if (stage && stage.getBoundingClientRect().top < 0)
+        stage.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
+
+  /** Back to the map, with the hero standing at the door of the room he left. */
+  function returnToMap() {
+    const from = screen === 'room' ? ROOM_STAND[room.id] : position;
+    changeScreen('map');
+    setPosition(from);
+    revealStage();
+  }
+
+  /** Quick travel: from a room, return to the map and walk to the chosen room. */
+  function travelTo(id: RoomId) {
+    const destination = rooms.find((r) => r.id === id);
+    if (!destination) return;
+    if (screen === 'room' && room.id === id) return;
+    if (screen === 'map') {
+      revealStage();
+      void goToRoom(destination);
+      return;
+    }
+    const from = screen === 'room' ? ROOM_STAND[room.id] : MAP_ENTRANCE;
+    changeScreen('map');
+    setPosition(from);
+    revealStage();
+    void goToRoom(destination, from, 420);
+  }
+
   /** Opens a room directly (deep link, back/forward or the castle directory). */
   function jumpToRoom(id: RoomId) {
     operation.current++;
@@ -334,7 +372,7 @@ function PortfolioInner() {
           closePopup();
           return;
         }
-        if (screen === 'room') changeScreen('map');
+        if (screen === 'room') returnToMap();
         else if (screen === 'map') changeScreen('castle');
         return;
       }
@@ -369,7 +407,9 @@ function PortfolioInner() {
   });
 
   return (
-    <div className="portfolio-shell">
+    <div
+      className={`portfolio-shell${screen === 'map' || screen === 'room' ? ' has-travel-dock' : ''}${selected ? ' has-popup' : ''}`}
+    >
       <header className={`site-header${headerScrolled ? ' is-scrolled' : ''}`}>
         <a href="/" className="brand" aria-label={t.homeLabel}>
           <Crest />
@@ -391,8 +431,10 @@ function PortfolioInner() {
                 document
                   .getElementById(`simple-${id}`)
                   ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-              } else {
+              } else if (screen === 'castle') {
                 jumpToRoom(id as RoomId);
+              } else {
+                travelTo(id as RoomId);
               }
             }}
           />
@@ -525,7 +567,7 @@ function PortfolioInner() {
               </div>
               <Button
                 variant="parchment"
-                onClick={() => changeScreen(screen === 'room' ? 'map' : 'castle')}
+                onClick={() => (screen === 'room' ? returnToMap() : changeScreen('castle'))}
               >
                 <ArrowLeft />
                 {screen === 'room' ? t.backToMap : t.leaveCastle}
@@ -630,13 +672,21 @@ function PortfolioInner() {
                   <ul>
                     {rooms.map((r) => (
                       <li key={r.id} className={visited.includes(r.id) ? 'discovered' : ''}>
-                        <span className="log-mark">
-                          {visited.includes(r.id) ? <Check size={12} /> : '◇'}
-                        </span>
-                        <div>
-                          <strong>{r.name}</strong>
-                          <span>{r.category}</span>
-                        </div>
+                        <button
+                          type="button"
+                          className="log-travel"
+                          aria-current={mapTarget === r.id || undefined}
+                          onClick={() => travelTo(r.id)}
+                        >
+                          <span className="log-mark">
+                            {visited.includes(r.id) ? <Check size={12} /> : '◇'}
+                          </span>
+                          <div>
+                            <strong>{r.name}</strong>
+                            <span>{r.category}</span>
+                          </div>
+                          <ChevronRight className="log-go" size={16} aria-hidden="true" />
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -958,6 +1008,20 @@ function PortfolioInner() {
           </a>
         </span>
       </footer>
+      {(screen === 'map' || screen === 'room') && (
+        <TravelDock
+          label={t.quickTravel}
+          mapLabel={t.mapShort}
+          youAreHere={t.youAreHere}
+          travelTo={t.travelTo}
+          rooms={rooms.map((r) => ({ id: r.id, name: r.name, art: r.objects[0].art }))}
+          current={screen === 'room' ? room.id : null}
+          onMap={screen === 'map'}
+          visited={visited}
+          onMapClick={returnToMap}
+          onTravel={travelTo}
+        />
+      )}
       <button
         type="button"
         className="back-to-top"

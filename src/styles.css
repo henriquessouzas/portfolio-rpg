@@ -4042,3 +4042,203 @@ html {
     stroke-dashoffset: -72;
   }
 }
+
+/* ===== Quick travel dock: pinned to the viewport while exploring ===== */
+.travel-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  translate: -50% 0;
+  background: var(--surface);
+  border: 3px solid var(--outline);
+  box-shadow: var(--shadow-pixel);
+  animation: travel-dock-in 320ms var(--ease-out) both;
+}
+.travel-dock ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.travel-dock-divider {
+  align-self: stretch;
+  width: 2px;
+  margin: 4px 2px;
+  background: color-mix(in oklab, var(--outline) 35%, transparent);
+}
+.travel-dock button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--foreground);
+  font: 600 13px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    transform 120ms var(--ease-out);
+}
+.travel-dock button:active {
+  transform: scale(0.96);
+}
+.travel-dock button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.travel-dock-map {
+  background: var(--gold) !important;
+  border-color: var(--outline) !important;
+  color: var(--primary-foreground) !important;
+}
+.travel-dock-map[aria-current] {
+  opacity: 0.55;
+  cursor: default;
+}
+.travel-dock-art {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+/* unvisited rooms read a little quieter, like an unexplored marker */
+.travel-dock-room:not([data-visited]) .travel-dock-art {
+  opacity: 0.6;
+  filter: grayscale(0.6);
+}
+.travel-dock-room[aria-current] {
+  border-color: var(--gold);
+  background: color-mix(in oklab, var(--gold) 20%, transparent);
+  cursor: default;
+}
+.travel-dock-room[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 7px;
+  height: 7px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: var(--gold);
+  border: 1px solid var(--outline);
+}
+@media (hover: hover) and (pointer: fine) {
+  .travel-dock-room:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--gold) 14%, transparent);
+    border-color: color-mix(in oklab, var(--outline) 40%, transparent);
+  }
+  .travel-dock-room:hover .travel-dock-art {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes travel-dock-in {
+  from {
+    opacity: 0;
+    translate: -50% 16px;
+  }
+}
+/* keep the footer and the back-to-top button clear of the dock */
+.has-travel-dock {
+  padding-bottom: 76px;
+}
+.has-travel-dock .back-to-top {
+  bottom: 84px;
+}
+/* medium screens: names only for the current room */
+@media (max-width: 1100px) {
+  .travel-dock-room:not([aria-current]) .travel-dock-text {
+    display: none;
+  }
+}
+/* phones: icons only, the dock spans the width */
+@media (max-width: 640px) {
+  .travel-dock {
+    bottom: 10px;
+    gap: 4px;
+    padding: 4px;
+    width: calc(100vw - 20px);
+    justify-content: space-between;
+  }
+  .travel-dock ul {
+    flex: 1;
+    justify-content: space-around;
+  }
+  .travel-dock button {
+    height: 42px;
+    padding: 0 8px;
+  }
+  .travel-dock-room .travel-dock-text {
+    display: none;
+  }
+  .has-travel-dock .back-to-top {
+    bottom: 74px;
+    right: 12px;
+  }
+  /* the popup fills the screen here; it has its own close button */
+  .has-popup .travel-dock {
+    display: none;
+  }
+}
+
+/* exploration journal entries double as travel shortcuts */
+.log-travel {
+  display: flex;
+  flex: 1;
+  gap: inherit;
+  align-items: center;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-ui) ease;
+}
+.log-travel > div {
+  flex: 1;
+  min-width: 0;
+}
+.log-go {
+  color: var(--muted-foreground);
+  opacity: 0;
+  translate: -4px 0;
+  transition:
+    opacity var(--dur-ui) ease,
+    translate var(--dur-ui) var(--ease-out);
+}
+.log-travel:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 0;
+}
+.log-travel:focus-visible .log-go,
+.log-travel[aria-current] .log-go {
+  opacity: 1;
+  translate: 0 0;
+}
+.log-travel[aria-current] {
+  background: color-mix(in oklab, var(--gold) 16%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .log-travel:hover {
+    background: color-mix(in oklab, var(--gold) 12%, transparent);
+  }
+  .log-travel:hover .log-go {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
