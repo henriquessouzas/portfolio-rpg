@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { Star, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { ArrowLeft, Star, X } from 'lucide-react';
 import { Button } from '@/components/rpg/ui/button';
 import { fetchReadmeForRepo } from '@/lib/github';
 import type { Artifact, Book } from '@/lib/portfolio-data';
 import { useLang } from '@/hooks/use-lang';
 import { Popup } from './popup';
 
-const ROW_SIZE = 4;
+const ROW_SIZE = 7;
 const chunk = <T,>(items: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
     items.slice(i * size, i * size + size),
@@ -146,6 +146,111 @@ function formatBookDate(value?: string, lang = 'pt'): string {
   return parsed.toLocaleDateString(lang === 'en' ? 'en-GB' : 'pt-BR');
 }
 
+/** Deterministic spine shape for the i-th book, so the shelf looks hand-filled but never reshuffles. */
+function spineStyle(i: number) {
+  return {
+    '--h': `${82 + ((i * 37) % 17)}%`,
+    '--w': `${44 + ((i * 53) % 16)}px`,
+  } as CSSProperties;
+}
+
+/** Small props that fill the end of a shelf row that is not full of books. */
+function ShelfDecor({ seed }: { seed: number }) {
+  const kind = seed % 3;
+  if (kind === 0) {
+    return (
+      <span className="shelf-decor decor-stack" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    );
+  }
+  if (kind === 1) {
+    return (
+      <span className="shelf-decor decor-plant" aria-hidden="true">
+        <i />
+        <i />
+      </span>
+    );
+  }
+  return (
+    <span className="shelf-decor decor-candle" aria-hidden="true">
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/**
+ * The chosen book: it grows out of its spine on the shelf (a FLIP from the
+ * spine's box), then the cover swings open on its hinge. The inside of the
+ * cover is the left page; the right page holds the description and links.
+ */
+function OpenBook({
+  book,
+  spineSelector,
+  left,
+  right,
+}: {
+  book: Book;
+  spineSelector: string;
+  left: ReactNode;
+  right: ReactNode;
+}) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  const bookRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Bring the whole book into view first: in a scrolling popup it used to
+    // open below the fold, so only its top edge showed during the animation.
+    const stage = stageRef.current;
+    const scroller = stage?.closest<HTMLElement>('.popup-body');
+    if (stage && scroller) {
+      const offset = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop += offset - 56;
+    }
+    const spine = document.querySelector(spineSelector);
+    const cover = coverRef.current;
+    const el = bookRef.current;
+    if (!spine || !cover || !el || !el.animate) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const from = spine.getBoundingClientRect();
+    const to = cover.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0.4 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 460, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    );
+  }, [spineSelector]);
+  return (
+    <div ref={stageRef} className="open-book-stage">
+      <div ref={bookRef} className={`open-book book-${book.color}`}>
+        <div className="ob-page ob-right">{right}</div>
+        <div ref={coverRef} className="ob-cover">
+          <div className="ob-cover-front" aria-hidden="true">
+            <span className="ob-corner tl" />
+            <span className="ob-corner tr" />
+            <span className="ob-corner bl" />
+            <span className="ob-corner br" />
+            <span className="ob-cover-emblem" />
+            <strong>{book.title}</strong>
+            <small>{book.subtitle}</small>
+          </div>
+          <div className="ob-cover-back">
+            <div className="ob-page ob-left">{left}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function isGitHubUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
@@ -249,18 +354,41 @@ export function ShelfView({
       const readmeButtonLabel =
         readmeState === 'loading' ? t.loadingReadme : readmeState === 'error' ? t.readmeUnavailable : t.openReadme;
 
+      const left = (
+        <>
+          <span className="ob-ex-libris" aria-hidden="true">H</span>
+          <span className="eyebrow">{book.subtitle}</span>
+          <h3>{book.title}</h3>
+          <span className="ob-rule" aria-hidden="true" />
+          {book.stars !== undefined || book.updatedAt ? (
+            <div className="book-meta">
+              {book.stars !== undefined ? (
+                <span className="book-stat">
+                  <Star size={14} /> {book.stars}
+                </span>
+              ) : null}
+              {book.updatedAt ? (
+                <span className="book-stat">{t.updatedAt(formatBookDate(book.updatedAt, lang))}</span>
+              ) : null}
+            </div>
+          ) : null}
+          <span className="ob-folio" aria-hidden="true">i</span>
+        </>
+      );
+
       return (
         <div className="book-detail-layout">
+          <button type="button" className="book-back" onClick={() => onBook(null)}>
+            <ArrowLeft size={16} aria-hidden="true" /> {t.backToShelf}
+          </button>
+          <OpenBook
+            key={book.title}
+            book={book}
+            spineSelector=".shelf-view .book.book-open"
+            left={left}
+            right={
           <div className="book-detail-summary">
-            <span className="eyebrow">{book.subtitle}</span>
-            <h3>{book.title}</h3>
-            <p>{book.description}</p>
-            <div className="book-meta">
-              <span className="book-stat">
-                <Star size={14} /> {book.stars ?? 0}
-              </span>
-              <span className="book-stat">{t.updatedAt(formatBookDate(book.updatedAt, lang))}</span>
-            </div>
+            <p className="ob-dropcap">{book.description}</p>
             <div className="tags">
               {book.tags.map((tag) => (
                 <span key={tag}>{tag}</span>
@@ -284,7 +412,10 @@ export function ShelfView({
                 </button>
               ) : null}
             </div>
+            <span className="ob-folio" aria-hidden="true">ii</span>
           </div>
+            }
+          />
           {readmeOpen && readme ? (
             <Popup title={`${book.title} — README`} onClose={() => setReadmeOpen(false)} width={640} storageKey={`readme:${book.title}`}>
               <div className="book-readme-popup">
@@ -314,7 +445,7 @@ export function ShelfView({
   };
 
   return (
-    <section className="shelf-view room-B" aria-label={`${t.shelfPrefix} ${artifact.name}`}>
+    <section className={`shelf-view room-B${book ? ' is-reading' : ''}`} aria-label={`${t.shelfPrefix} ${artifact.name}`}>
       <div className="shelf-head">
         <div>
           <span className="eyebrow">{roomName ? `${roomName} / ${artifact.name}` : artifact.name}</span>
@@ -332,32 +463,39 @@ export function ShelfView({
           <div className="bookcase bookcase-empty">{status === 'loading' ? '…' : null}</div>
         ) : (
           <div className="bookcase">
+            <span className="bookcase-crown" aria-hidden="true" />
             {chunk(books, ROW_SIZE).map((row, r) => (
               <div className="shelf-row" key={r}>
+                <span className="bookend" aria-hidden="true" />
                 {row.map((b) => {
                   const i = index++;
                   const open = book?.title === b.title;
-                  const style = { '--h': `${62 + ((i * 37) % 34)}%` } as CSSProperties;
-                  const shortTitle = b.title.split(/\s+/).slice(0, 2).join(' ');
+                  // One word fits a spine at pixel size; the full title is in the label and tooltip.
+                  const shortTitle = b.title.split(/[\s_-]+/)[0];
                   return (
                     <button
                       type="button"
                       key={b.title}
-                      className={`book book-${b.color} ${open ? 'book-open' : ''}`}
-                      style={style}
+                      className={`book book-${b.color} band-${i % 3} ${open ? 'book-open' : ''}`}
+                      style={spineStyle(i)}
                       aria-pressed={open}
                       aria-label={`${b.title}, ${b.subtitle}`}
+                      title={b.title}
                       onClick={() => onBook(open ? null : b)}
                     >
-                      <span>{shortTitle}</span>
+                      <span className="book-band top" aria-hidden="true" />
+                      <span className="book-emblem" aria-hidden="true" />
+                      <span className="book-title">{shortTitle}</span>
+                      <span className="book-band bottom" aria-hidden="true" />
                     </button>
                   );
                 })}
+                {row.length < ROW_SIZE ? <ShelfDecor seed={r + row.length} /> : null}
               </div>
             ))}
           </div>
         )}
-        <article className="book-detail" aria-live="polite">
+        <article className={`book-detail${book ? ' has-book' : ''}`} aria-live="polite">
           {renderState()}
         </article>
       </div>

@@ -89,6 +89,6 @@ describe('Popup', () => {
 
     const dialog = screen.getByRole('dialog', { name: `Estante: ${artifact.name}` });
     expect(dialog).toBeTruthy();
-    expect(screen.getByText(book?.title ?? '')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: book?.title ?? '' })).toBeTruthy();
   });
 });

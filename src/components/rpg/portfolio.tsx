@@ -6,7 +6,12 @@ import {
   Check,
   ChevronRight,
   Compass,
+  FileText,
+  Github,
+  Linkedin,
+  Mail,
   Map,
+  MapPin,
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/rpg/ui/button';
@@ -45,12 +50,15 @@ import { TypewriterDescription } from './typewriter-description';
 import { Popup } from './popup';
 import { Messenger } from './messenger';
 import { TechSearch } from './arsenal/tech-search';
-import { roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
+import { fixtureInReach, isRoomWalkable, roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
 import { useGithubBooks } from '@/hooks/use-github-books';
 import { parseHash, formatHash } from '@/lib/deep-link';
 import { canUse3D } from '@/lib/webgl';
 import { scrollToTop, useScrollReveal, useScrolledPast, useTiltCards } from './motion/pointer';
 import { RoomsMenu } from './motion/rooms-menu';
+import { TravelDock } from './travel-dock';
+import { ResumeViewer, type ResumeLang } from './resume-viewer';
+import { TechIcon, techColor } from './tech-icon';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
@@ -60,6 +68,11 @@ const mapPoint = (point: Point) => ({
   left: `${(point.x / MAP_WIDTH) * 100}%`,
   top: `${(point.y / MAP_HEIGHT) * 100}%`,
 });
+/** Centre of a room on the map, as a CSS transform-origin, so the zoom dives into that room. */
+const zoomOrigin = (id: RoomId) => {
+  const [x, y, w, h] = ROOM_BOUNDS[id];
+  return `${((x + w / 2) / MAP_WIDTH) * 100}% ${((y + h / 2) / MAP_HEIGHT) * 100}%`;
+};
 const roomBox = (id: RoomId) => {
   const [x, y, w, h] = ROOM_BOUNDS[id];
   return {
@@ -125,6 +138,10 @@ function PortfolioInner() {
   const [mapTarget, setMapTarget] = useState<string | null>(null);
   const [focusRoom, setFocusRoom] = useState<RoomId | null>(null);
   const [showAchievement, setShowAchievement] = useState(false);
+  // Short walk cycle for keyboard steps, which don't go through a busy walk.
+  const [stepping, setStepping] = useState(false);
+  const [resumeLang, setResumeLang] = useState<ResumeLang | null>(null);
+  const stepTimer = useRef<number | undefined>(undefined);
   const operation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const directory = useTiltCards<HTMLElement>();
@@ -223,8 +240,8 @@ function PortfolioInner() {
     setBusy(false);
     setAnnouncement(artifact.title);
   }
-  async function goToRoom(destination: Room) {
-    const route = planRoute(position, ROOM_STAND[destination.id]);
+  async function goToRoom(destination: Room, from: Point = position, delay = 0) {
+    const route = planRoute(from, ROOM_STAND[destination.id]);
     if (!route.length) {
       setAnnouncement(t.noPathToRoom);
       return;
@@ -236,6 +253,9 @@ function PortfolioInner() {
     setMapTarget(destination.id);
     setMapPath(steps);
     setAnnouncement(t.headingTo(destination.name));
+    // Let the map settle in before the walk starts when arriving from a room.
+    if (delay && !reducedMotion) await pause(delay);
+    if (token !== operation.current) return;
     for (const point of reducedMotion ? steps.slice(-1) : steps) {
       if (!reducedMotion) await pause(80);
       if (token !== operation.current) return;
@@ -268,6 +288,7 @@ function PortfolioInner() {
     name: tech.name,
     category: tech.category,
     level: tech.years ?? 1,
+    years: tech.years ?? 1,
   }));
 
   const activeTech =
@@ -282,6 +303,40 @@ function PortfolioInner() {
         return normalizedTitle === normalizedTech || normalizedTitle.includes(normalizedTech) || normalizedTech.includes(normalizedTitle);
       })
     : [];
+
+  /** Brings the game stage back into view when the visitor has scrolled past it. */
+  function revealStage() {
+    requestAnimationFrame(() => {
+      const stage = document.querySelector<HTMLElement>('.game-hud');
+      if (stage && stage.getBoundingClientRect().top < 0)
+        stage.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+  }
+
+  /** Back to the map, with the hero standing at the door of the room he left. */
+  function returnToMap() {
+    const from = screen === 'room' ? ROOM_STAND[room.id] : position;
+    changeScreen('map');
+    setPosition(from);
+    revealStage();
+  }
+
+  /** Quick travel: from a room, return to the map and walk to the chosen room. */
+  function travelTo(id: RoomId) {
+    const destination = rooms.find((r) => r.id === id);
+    if (!destination) return;
+    if (screen === 'room' && room.id === id) return;
+    if (screen === 'map') {
+      revealStage();
+      void goToRoom(destination);
+      return;
+    }
+    const from = screen === 'room' ? ROOM_STAND[room.id] : MAP_ENTRANCE;
+    changeScreen('map');
+    setPosition(from);
+    revealStage();
+    void goToRoom(destination, from, 420);
+  }
 
   /** Opens a room directly (deep link, back/forward or the castle directory). */
   function jumpToRoom(id: RoomId) {
@@ -313,6 +368,8 @@ function PortfolioInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const nearFixture = screen === 'room' && !busy ? fixtureInReach(room.id, roomPosition) : undefined;
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -322,42 +379,71 @@ function PortfolioInner() {
           closePopup();
           return;
         }
-        if (screen === 'room') changeScreen('map');
+        if (screen === 'room') returnToMap();
         else if (screen === 'map') changeScreen('castle');
         return;
       }
-      if (
-        screen !== 'map' ||
-        busy ||
-        (event.target instanceof HTMLElement && event.target.closest('a, input, textarea, select'))
-      )
-        return;
+      if (screen !== 'map' && screen !== 'room') return;
+      if (selected || resumeLang || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      // Only steer the hero while the stage is on screen; otherwise keys scroll the page.
+      const stage = document.querySelector('.map-stage, .room-world')?.getBoundingClientRect();
+      if (!stage || stage.bottom < 0 || stage.top > window.innerHeight) return;
+
       const direction: Record<string, Point> = {
         ArrowUp: { x: 0, y: -1 },
         ArrowDown: { x: 0, y: 1 },
         ArrowLeft: { x: -1, y: 0 },
         ArrowRight: { x: 1, y: 0 },
+        w: { x: 0, y: -1 },
+        s: { x: 0, y: 1 },
+        a: { x: -1, y: 0 },
+        d: { x: 1, y: 0 },
       };
-      const delta = direction[event.key];
+      const delta = direction[event.key.length === 1 ? event.key.toLowerCase() : event.key];
       if (delta) {
         event.preventDefault();
-        setPosition(moveBy(position, delta.x * 10, delta.y * 10));
+        if (screen === 'map') {
+          if (busy) return;
+          setPosition(moveBy(position, delta.x * 10, delta.y * 10));
+        } else {
+          const next = { x: roomPosition.x + delta.x, y: roomPosition.y + delta.y };
+          if (!isRoomWalkable(room.id, next)) return;
+          if (busy) {
+            // a key press takes over from a click-to-walk in progress
+            operation.current++;
+            setBusy(false);
+          }
+          setRoomPosition(next);
+        }
+        setStepping(true);
+        window.clearTimeout(stepTimer.current);
+        stepTimer.current = window.setTimeout(() => setStepping(false), 220);
+        return;
       }
-      if (
-        event.key === 'Enter' &&
-        !(event.target instanceof HTMLElement && event.target.closest('button'))
-      ) {
+      if (event.key !== 'Enter' || target?.closest('button, a')) return;
+      if (screen === 'map') {
+        if (busy) return;
         const here = roomAt(position);
-        const target = rooms.find((r) => r.id === here);
-        if (target) void goToRoom(target);
+        const destination = rooms.find((r) => r.id === here);
+        if (destination) void goToRoom(destination);
+        return;
+      }
+      if (nearFixture?.object !== undefined) {
+        event.preventDefault();
+        void pickObject(room.objects[nearFixture.object], nearFixture.object, room);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  useEffect(() => () => window.clearTimeout(stepTimer.current), []);
 
   return (
-    <div className="portfolio-shell">
+    <div
+      className={`portfolio-shell${screen === 'map' || screen === 'room' ? ' has-travel-dock' : ''}${selected ? ' has-popup' : ''}`}
+    >
       <header className={`site-header${headerScrolled ? ' is-scrolled' : ''}`}>
         <a href="/" className="brand" aria-label={t.homeLabel}>
           <Crest />
@@ -379,8 +465,10 @@ function PortfolioInner() {
                 document
                   .getElementById(`simple-${id}`)
                   ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-              } else {
+              } else if (screen === 'castle') {
                 jumpToRoom(id as RoomId);
+              } else {
+                travelTo(id as RoomId);
               }
             }}
           />
@@ -417,11 +505,48 @@ function PortfolioInner() {
                 <span /> {t.eyebrowCastle} <span />
               </span>
               <h1>
-                Henrique Santos
-                <br />
-                <span>de Souza</span>
+                Henrique Santos <span>de Souza</span>
               </h1>
-              <p>{t.heroSubtitle}</p>
+              <p className="intro-role">
+                <strong>{t.heroRole}</strong>
+                <span aria-hidden="true">·</span>
+                <span className="intro-location">
+                  <MapPin size={15} aria-hidden="true" /> {t.heroLocation}
+                </span>
+              </p>
+              <p className="intro-summary">{t.heroSummary}</p>
+              <div className="intro-actions">
+                <Button
+                  variant="pixel"
+                  className="magnetic"
+                  onClick={() => {
+                    changeScreen('simple');
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById('simple-B')
+                        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }),
+                    );
+                  }}
+                >
+                  {t.viewProjects} <ArrowRight />
+                </Button>
+                {(lang === 'en' ? profile.cv.en : profile.cv.pt) ? (
+                  <button type="button" className="intro-link" onClick={() => setResumeLang(lang === 'en' ? 'en' : 'pt')}>
+                    <FileText size={16} aria-hidden="true" /> {t.resume}
+                  </button>
+                ) : null}
+                <span className="intro-socials">
+                  <a href={`https://github.com/${profile.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+                    <Github size={18} />
+                  </a>
+                  <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+                    <Linkedin size={18} />
+                  </a>
+                  <a href={`mailto:${profile.email}`} aria-label={t.emailMe} title={t.emailMe}>
+                    <Mail size={18} />
+                  </a>
+                </span>
+              </div>
             </div>
             <div className="castle-world">
               <CastleView reducedMotion={reducedMotion} entering={transitioning} onEnter={() => void enterCastle()} onModeChange={setCastleMode}/>
@@ -476,7 +601,7 @@ function PortfolioInner() {
               </div>
               <Button
                 variant="parchment"
-                onClick={() => changeScreen(screen === 'room' ? 'map' : 'castle')}
+                onClick={() => (screen === 'room' ? returnToMap() : changeScreen('castle'))}
               >
                 <ArrowLeft />
                 {screen === 'room' ? t.backToMap : t.leaveCastle}
@@ -498,7 +623,11 @@ function PortfolioInner() {
             </div>
             {screen === 'map' ? (
               <div className="map-layout screen-enter">
-                <div className={`map-world ${transitioning ? 'map-zoom' : ''}`}>
+                <div className="map-stage">
+                <div
+                  className={`map-world ${transitioning ? 'map-zoom' : ''}`}
+                  style={mapTarget ? ({ '--zoom-origin': zoomOrigin(mapTarget as RoomId) } as CSSProperties) : undefined}
+                >
                   <CastleMap
                     names={planNames}
                     mapCaption={t.mapCaption}
@@ -544,8 +673,9 @@ function PortfolioInner() {
                     </button>
                   ))}
                   <div className="map-hero" style={mapPoint(position)}>
-                    <Hero walking={busy && !transitioning} />
+                    <Hero walking={(busy && !transitioning) || stepping} />
                   </div>
+                </div>
                 </div>
                 <aside className="exploration-log">
                   <span className="eyebrow">
@@ -576,13 +706,21 @@ function PortfolioInner() {
                   <ul>
                     {rooms.map((r) => (
                       <li key={r.id} className={visited.includes(r.id) ? 'discovered' : ''}>
-                        <span className="log-mark">
-                          {visited.includes(r.id) ? <Check size={12} /> : '◇'}
-                        </span>
-                        <div>
-                          <strong>{r.name}</strong>
-                          <span>{r.category}</span>
-                        </div>
+                        <button
+                          type="button"
+                          className="log-travel"
+                          aria-current={mapTarget === r.id || undefined}
+                          onClick={() => travelTo(r.id)}
+                        >
+                          <span className="log-mark">
+                            {visited.includes(r.id) ? <Check size={12} /> : '◇'}
+                          </span>
+                          <div>
+                            <strong>{r.name}</strong>
+                            <span>{r.category}</span>
+                          </div>
+                          <ChevronRight className="log-go" size={16} aria-hidden="true" />
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -600,7 +738,7 @@ function PortfolioInner() {
               <>
                 <div
                   key={room.id}
-                  className="room-scene-zoom screen-enter"
+                  className="room-scene-zoom room-enter"
                   style={{
                     transition: reducedMotion ? 'none' : 'transform 450ms ease-in-out',
                     transform: selected?.art === 'orb' ? `scale(${reducedMotion ? 1 : 1.35})` : 'scale(1)',
@@ -611,8 +749,9 @@ function PortfolioInner() {
                     room={room}
                     position={roomPosition}
                     selected={selected}
-                    walking={busy}
+                    walking={busy || stepping}
                     reducedMotion={reducedMotion}
+                    nearObject={nearFixture?.object ?? null}
                     onPick={(obj, i) => void pickObject(obj, i, room)}
                   />
                 </div>
@@ -661,14 +800,14 @@ function PortfolioInner() {
                         {(profile.cv.pt || profile.cv.en) && (
                           <div className="book-actions" style={{ marginTop: 16 }}>
                             {profile.cv.pt ? (
-                              <a className="book-link" href={profile.cv.pt} target="_blank" rel="noopener noreferrer">
+                              <button type="button" className="book-link" onClick={() => setResumeLang('pt')}>
                                 {t.openCvPt}
-                              </a>
+                              </button>
                             ) : null}
                             {profile.cv.en ? (
-                              <a className="book-link" href={profile.cv.en} target="_blank" rel="noopener noreferrer">
+                              <button type="button" className="book-link" onClick={() => setResumeLang('en')}>
                                 {t.openCvEn}
-                              </a>
+                              </button>
                             ) : null}
                           </div>
                         )}
@@ -701,7 +840,10 @@ function PortfolioInner() {
                           />
                           {activeTech ? (
                             <div className="tech-sphere-detail">
-                              <h3>{activeTech.name}</h3>
+                              <h3 className="tech-detail-title">
+                                <TechIcon name={activeTech.name} size={36} />
+                                {activeTech.name}
+                              </h3>
                               <dl>
                                 <div>
                                   <dt>{t.level}</dt>
@@ -755,10 +897,17 @@ function PortfolioInner() {
                             .map((tech) => {
                               const value = Math.min(100, Math.max(20, (tech.years ?? 1) * 22));
                               return (
-                                <li key={tech.name} className="tech-search-item">
+                                <li
+                                  key={tech.name}
+                                  className="tech-search-item"
+                                  style={{ '--tech': techColor(tech.name) } as CSSProperties}
+                                >
                                   <div className="tech-search-item-header">
+                                    <TechIcon name={tech.name} />
                                     <strong>{tech.name}</strong>
-                                    <span>{t.techCategories[tech.category]}</span>
+                                    <span>
+                                      {t.yearsUnit(tech.years ?? 1)} · {t.techCategories[tech.category]}
+                                    </span>
                                   </div>
                                   <div
                                     className="tech-search-progress"
@@ -797,6 +946,12 @@ function PortfolioInner() {
               <span>
                 <Hero /> HENRIQUE <span className="status-dot" />
                 {busy ? t.exploring : t.readyNext}
+              </span>
+              <span className="key-hint" aria-hidden="true">
+                <kbd>W</kbd>
+                <kbd>A</kbd>
+                <kbd>S</kbd>
+                <kbd>D</kbd> {t.keyMove} · <kbd>Enter</kbd> {screen === 'map' ? t.keyEnterRoom : t.keyUse}
               </span>
               <span>{screen === 'map' ? `01 / ${t.castle}` : `02 / ${room.name.toUpperCase()}`}</span>
             </div>
@@ -879,14 +1034,35 @@ function PortfolioInner() {
         <span>
           HENRIQUE SANTOS DE SOUZA <span>{t.copyright}</span>
         </span>
-        <a
-          href="/design"
-          className="site-footer-design-link"
-          aria-label={t.designSystem}
-        >
-          Design
-        </a>
+        <span className="site-footer-links">
+          <a href={`https://github.com/${profile.github}`} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <Github size={16} />
+          </a>
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <Linkedin size={16} />
+          </a>
+          <a href={`mailto:${profile.email}`} aria-label={t.emailMe} title={t.emailMe}>
+            <Mail size={16} />
+          </a>
+          <a href="/design" className="site-footer-design-link" aria-label={t.designSystem}>
+            Design
+          </a>
+        </span>
       </footer>
+      {(screen === 'map' || screen === 'room') && (
+        <TravelDock
+          label={t.quickTravel}
+          mapLabel={t.mapShort}
+          youAreHere={t.youAreHere}
+          travelTo={t.travelTo}
+          rooms={rooms.map((r) => ({ id: r.id, name: r.name, art: r.objects[0].art }))}
+          current={screen === 'room' ? room.id : null}
+          onMap={screen === 'map'}
+          visited={visited}
+          onMapClick={returnToMap}
+          onTravel={travelTo}
+        />
+      )}
       <button
         type="button"
         className="back-to-top"
@@ -904,6 +1080,9 @@ function PortfolioInner() {
       <span className="sr-only" role="status">
         {announcement}
       </span>
+      {resumeLang && (
+        <ResumeViewer files={profile.cv} initial={resumeLang} onClose={() => setResumeLang(null)} />
+      )}
       {showAchievement && (
         <ExplorerAchievement onClose={closeAchievement} />
       )}
