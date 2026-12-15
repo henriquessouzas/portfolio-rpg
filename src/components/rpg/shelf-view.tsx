@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Star, X } from 'lucide-react';
+import { ArrowLeft, Star, X } from 'lucide-react';
 import { Button } from '@/components/rpg/ui/button';
 import { fetchReadmeForRepo } from '@/lib/github';
 import type { Artifact, Book } from '@/lib/portfolio-data';
@@ -200,7 +200,16 @@ function OpenBook({
 }) {
   const coverRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    // Bring the whole book into view first: in a scrolling popup it used to
+    // open below the fold, so only its top edge showed during the animation.
+    const stage = stageRef.current;
+    const scroller = stage?.closest<HTMLElement>('.popup-body');
+    if (stage && scroller) {
+      const offset = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop += offset - 56;
+    }
     const spine = document.querySelector(spineSelector);
     const cover = coverRef.current;
     const el = bookRef.current;
@@ -220,7 +229,7 @@ function OpenBook({
     );
   }, [spineSelector]);
   return (
-    <div className="open-book-stage">
+    <div ref={stageRef} className="open-book-stage">
       <div ref={bookRef} className={`open-book book-${book.color}`}>
         <div className="ob-page ob-right">{right}</div>
         <div ref={coverRef} className="ob-cover">
@@ -351,18 +360,27 @@ export function ShelfView({
           <span className="eyebrow">{book.subtitle}</span>
           <h3>{book.title}</h3>
           <span className="ob-rule" aria-hidden="true" />
-          <div className="book-meta">
-            <span className="book-stat">
-              <Star size={14} /> {book.stars ?? 0}
-            </span>
-            <span className="book-stat">{t.updatedAt(formatBookDate(book.updatedAt, lang))}</span>
-          </div>
+          {book.stars !== undefined || book.updatedAt ? (
+            <div className="book-meta">
+              {book.stars !== undefined ? (
+                <span className="book-stat">
+                  <Star size={14} /> {book.stars}
+                </span>
+              ) : null}
+              {book.updatedAt ? (
+                <span className="book-stat">{t.updatedAt(formatBookDate(book.updatedAt, lang))}</span>
+              ) : null}
+            </div>
+          ) : null}
           <span className="ob-folio" aria-hidden="true">i</span>
         </>
       );
 
       return (
         <div className="book-detail-layout">
+          <button type="button" className="book-back" onClick={() => onBook(null)}>
+            <ArrowLeft size={16} aria-hidden="true" /> {t.backToShelf}
+          </button>
           <OpenBook
             key={book.title}
             book={book}
@@ -427,7 +445,7 @@ export function ShelfView({
   };
 
   return (
-    <section className="shelf-view room-B" aria-label={`${t.shelfPrefix} ${artifact.name}`}>
+    <section className={`shelf-view room-B${book ? ' is-reading' : ''}`} aria-label={`${t.shelfPrefix} ${artifact.name}`}>
       <div className="shelf-head">
         <div>
           <span className="eyebrow">{roomName ? `${roomName} / ${artifact.name}` : artifact.name}</span>

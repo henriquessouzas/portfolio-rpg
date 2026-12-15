@@ -4526,3 +4526,32 @@ button.book-link {
   grid-column: 1 / -1;
 }
 
+/* ===== Reading mode: the chosen book opens above the shelf, in view ===== */
+.shelf-view.is-reading .book-detail {
+  order: -1;
+}
+.shelf-view.is-reading .bookcase {
+  opacity: 0.55;
+  transition: opacity var(--dur-ui) ease;
+}
+.shelf-view.is-reading .bookcase:hover,
+.shelf-view.is-reading .bookcase:focus-within {
+  opacity: 1;
+}
+.book-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 7px 12px;
+  border: 2px solid var(--outline);
+  background: var(--surface);
+  color: var(--foreground);
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--outline);
+}
+.book-back:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
