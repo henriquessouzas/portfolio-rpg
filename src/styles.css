@@ -1507,11 +1507,33 @@ progress::-webkit-progress-value {
   min-width: 44px;
   transform: none;
 }
-.fixture-hit:hover,
-.fixture-hit:focus-visible,
-.fixture-selected {
-  border-color: var(--gold);
-  background: color-mix(in oklab, var(--gold) 8%, transparent);
+/* the highlight is drawn on the art itself (see #fixture-outline); the hit box stays invisible */
+.fixture-hit:focus-visible {
+  outline: none;
+}
+.fixture-near .fixture-label {
+  opacity: 1;
+}
+.fixture-enter {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  translate: -50% 0;
+  padding: 3px 6px;
+  font: 600 11px/1 var(--font-sans);
+  color: #1a1724;
+  background: var(--gold);
+  border: 2px solid var(--outline);
+  box-shadow: 2px 2px 0 var(--outline);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+  animation: fixture-enter-bob 1.2s ease-in-out infinite;
+}
+@keyframes fixture-enter-bob {
+  50% {
+    translate: -50% -3px;
+  }
 }
 .fixture-label {
   position: absolute;
@@ -1519,6 +1541,7 @@ progress::-webkit-progress-value {
   bottom: -15px;
   transform: translateX(-50%);
   font: 11px/1.6 var(--font-sans);
+  color: var(--foreground);
   background: var(--surface);
   border: 1px solid var(--outline);
   padding: 4px 6px;
@@ -4234,6 +4257,33 @@ html {
     translate: 0 0;
   }
 }
+
+/* keyboard controls hint, only where there is a keyboard */
+.key-hint {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.key-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  font: 600 10px/1 var(--font-sans);
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--outline) 60%, transparent);
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--outline) 60%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .key-hint {
+    display: inline-flex;
+  }
+}
+
 /* résumé links are buttons now: they open the in-site viewer */
 button.intro-link,
 button.book-link {

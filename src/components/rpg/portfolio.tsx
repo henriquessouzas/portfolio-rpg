@@ -50,7 +50,7 @@ import { TypewriterDescription } from './typewriter-description';
 import { Popup } from './popup';
 import { Messenger } from './messenger';
 import { TechSearch } from './arsenal/tech-search';
-import { roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
+import { fixtureInReach, isRoomWalkable, roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
 import { useGithubBooks } from '@/hooks/use-github-books';
 import { parseHash, formatHash } from '@/lib/deep-link';
 import { canUse3D } from '@/lib/webgl';
@@ -138,7 +138,10 @@ function PortfolioInner() {
   const [mapTarget, setMapTarget] = useState<string | null>(null);
   const [focusRoom, setFocusRoom] = useState<RoomId | null>(null);
   const [showAchievement, setShowAchievement] = useState(false);
+  // Short walk cycle for keyboard steps, which don't go through a busy walk.
+  const [stepping, setStepping] = useState(false);
   const [resumeLang, setResumeLang] = useState<ResumeLang | null>(null);
+  const stepTimer = useRef<number | undefined>(undefined);
   const operation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const directory = useTiltCards<HTMLElement>();
@@ -365,6 +368,8 @@ function PortfolioInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const nearFixture = screen === 'room' && !busy ? fixtureInReach(room.id, roomPosition) : undefined;
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -378,35 +383,62 @@ function PortfolioInner() {
         else if (screen === 'map') changeScreen('castle');
         return;
       }
-      if (
-        screen !== 'map' ||
-        busy ||
-        (event.target instanceof HTMLElement && event.target.closest('a, input, textarea, select'))
-      )
-        return;
+      if (screen !== 'map' && screen !== 'room') return;
+      if (selected || resumeLang || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      // Only steer the hero while the stage is on screen; otherwise keys scroll the page.
+      const stage = document.querySelector('.map-stage, .room-world')?.getBoundingClientRect();
+      if (!stage || stage.bottom < 0 || stage.top > window.innerHeight) return;
+
       const direction: Record<string, Point> = {
         ArrowUp: { x: 0, y: -1 },
         ArrowDown: { x: 0, y: 1 },
         ArrowLeft: { x: -1, y: 0 },
         ArrowRight: { x: 1, y: 0 },
+        w: { x: 0, y: -1 },
+        s: { x: 0, y: 1 },
+        a: { x: -1, y: 0 },
+        d: { x: 1, y: 0 },
       };
-      const delta = direction[event.key];
+      const delta = direction[event.key.length === 1 ? event.key.toLowerCase() : event.key];
       if (delta) {
         event.preventDefault();
-        setPosition(moveBy(position, delta.x * 10, delta.y * 10));
+        if (screen === 'map') {
+          if (busy) return;
+          setPosition(moveBy(position, delta.x * 10, delta.y * 10));
+        } else {
+          const next = { x: roomPosition.x + delta.x, y: roomPosition.y + delta.y };
+          if (!isRoomWalkable(room.id, next)) return;
+          if (busy) {
+            // a key press takes over from a click-to-walk in progress
+            operation.current++;
+            setBusy(false);
+          }
+          setRoomPosition(next);
+        }
+        setStepping(true);
+        window.clearTimeout(stepTimer.current);
+        stepTimer.current = window.setTimeout(() => setStepping(false), 220);
+        return;
       }
-      if (
-        event.key === 'Enter' &&
-        !(event.target instanceof HTMLElement && event.target.closest('button'))
-      ) {
+      if (event.key !== 'Enter' || target?.closest('button, a')) return;
+      if (screen === 'map') {
+        if (busy) return;
         const here = roomAt(position);
-        const target = rooms.find((r) => r.id === here);
-        if (target) void goToRoom(target);
+        const destination = rooms.find((r) => r.id === here);
+        if (destination) void goToRoom(destination);
+        return;
+      }
+      if (nearFixture?.object !== undefined) {
+        event.preventDefault();
+        void pickObject(room.objects[nearFixture.object], nearFixture.object, room);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  useEffect(() => () => window.clearTimeout(stepTimer.current), []);
 
   return (
     <div
@@ -641,7 +673,7 @@ function PortfolioInner() {
                     </button>
                   ))}
                   <div className="map-hero" style={mapPoint(position)}>
-                    <Hero walking={busy && !transitioning} />
+                    <Hero walking={(busy && !transitioning) || stepping} />
                   </div>
                 </div>
                 </div>
@@ -717,8 +749,9 @@ function PortfolioInner() {
                     room={room}
                     position={roomPosition}
                     selected={selected}
-                    walking={busy}
+                    walking={busy || stepping}
                     reducedMotion={reducedMotion}
+                    nearObject={nearFixture?.object ?? null}
                     onPick={(obj, i) => void pickObject(obj, i, room)}
                   />
                 </div>
@@ -913,6 +946,12 @@ function PortfolioInner() {
               <span>
                 <Hero /> HENRIQUE <span className="status-dot" />
                 {busy ? t.exploring : t.readyNext}
+              </span>
+              <span className="key-hint" aria-hidden="true">
+                <kbd>W</kbd>
+                <kbd>A</kbd>
+                <kbd>S</kbd>
+                <kbd>D</kbd> {t.keyMove} · <kbd>Enter</kbd> {screen === 'map' ? t.keyEnterRoom : t.keyUse}
               </span>
               <span>{screen === 'map' ? `01 / ${t.castle}` : `02 / ${room.name.toUpperCase()}`}</span>
             </div>

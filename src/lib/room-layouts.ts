@@ -64,3 +64,22 @@ export function roomGrid(id: RoomId): string[] {
       }
   return grid.map((row) => row.join(''));
 }
+
+/** True when a tile is inside the room and free of furniture. */
+export function isRoomWalkable(id: RoomId, p: Point): boolean {
+  return roomGrid(id)[p.y]?.[p.x] === '.';
+}
+
+/**
+ * The interactive fixture the hero can reach from a tile: the one whose
+ * approach tile he stands on, or else one right next to him.
+ */
+export function fixtureInReach(id: RoomId, p: Point): Fixture | undefined {
+  const items = roomLayouts[id].filter((f) => f.object !== undefined);
+  return (
+    items.find((f) => f.approach && f.approach.x === p.x && f.approach.y === p.y) ??
+    items.find(
+      (f) => p.x >= f.x - 1 && p.x <= f.x + f.w && p.y >= f.y - 1 && p.y <= f.y + f.h,
+    )
+  );
+}
