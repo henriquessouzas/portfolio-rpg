@@ -31,7 +31,7 @@ describe('Messenger', () => {
     expect(githubLink.getAttribute('rel')).toBe('noopener noreferrer');
 
     expect(linkedinLink).not.toBeNull();
-    expect(linkedinLink.href).toBe('https://www.linkedin.com/in/henriquesdesouzas/?isSelfProfile=true');
+    expect(linkedinLink.href).toBe('https://www.linkedin.com/in/henriquesdesouzas/');
     expect(linkedinLink.getAttribute('target')).toBe('_blank');
     expect(linkedinLink.getAttribute('rel')).toBe('noopener noreferrer');
 

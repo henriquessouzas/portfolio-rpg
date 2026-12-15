@@ -6,12 +6,17 @@ export function useTypewriter(
   reducedMotion: boolean,
 ): { visible: string; done: boolean; skip: () => void } {
   const [index, setIndex] = useState(() => (reducedMotion ? text.length : 0));
+  const [source, setSource] = useState({ text, reducedMotion });
   const skipRef = useRef(false);
 
-  // Reset when text or reducedMotion changes
+  // Restart when the text or motion preference changes (adjusting state during
+  // render avoids a flash of the previous text and an extra effect pass).
+  if (source.text !== text || source.reducedMotion !== reducedMotion) {
+    setSource({ text, reducedMotion });
+    setIndex(reducedMotion ? text.length : 0);
+  }
   useEffect(() => {
     skipRef.current = false;
-    setIndex(reducedMotion ? text.length : 0);
   }, [text, reducedMotion]);
 
   useEffect(() => {

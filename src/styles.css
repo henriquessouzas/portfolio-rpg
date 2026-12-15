@@ -346,7 +346,10 @@
   position: absolute;
   bottom: 59px;
   left: 50%;
-  transform: translateX(-50%);
+  /* `translate` (not `transform`) so .pixel-button:active's press offset
+     composes with the centering instead of replacing it — otherwise the
+     button jumps sideways on press and the click lands on the canvas. */
+  translate: -50% 0;
   display: flex;
   gap: 20px;
   align-items: center;
@@ -356,7 +359,7 @@
   min-height: 53px;
 }
 .scene-button:hover .castle-cta {
-  transform: translate(-50%, -3px);
+  transform: translateY(-3px);
   box-shadow: 5px 6px 0 var(--outline);
 }
 .castle-cta:not(:disabled) {
@@ -1123,6 +1126,17 @@ progress::-webkit-progress-value {
 }
 .tech-sphere-column {
   min-width: 0;
+}
+.tech-sphere-popup.is-list-only {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.tech-sphere-loading {
+  aspect-ratio: 1;
+  max-width: 420px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--mana) 18%, transparent), transparent 70%);
 }
 .tech-sphere-sidebar {
   display: flex;
@@ -2797,3 +2811,36 @@ progress::-webkit-progress-value {
 .castle-tools { position: absolute; top: 14px; right: 14px; display: flex; gap: 10px; z-index: 3; }
 .castle-stage .castle-cta { z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .castle-stage.castle-entering .wind-scene { transition: none; } }
+
+/* ===== Cabeçalho em telas estreitas: duas linhas, controles compactos ===== */
+.brand-sub {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .site-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 12px 0;
+  }
+  .header-actions {
+    gap: 8px;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+  .header-actions > .pixel-button:last-child {
+    margin-left: auto;
+  }
+  .theme-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .theme-toggle-btn,
+  .lang-toggle-btn {
+    min-width: 44px;
+    padding: 10px;
+  }
+}

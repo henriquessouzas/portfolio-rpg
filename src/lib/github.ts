@@ -186,7 +186,7 @@ export async function fetchRepos(
       }
 
       if (message.includes('abort')) {
-        throw new Error('GitHub request timed out after 8 seconds.');
+        throw new Error('GitHub request timed out after 8 seconds.', { cause: error });
       }
     }
 

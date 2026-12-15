@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
+import { useLang } from '@/hooks/use-lang';
 import { TechSearch } from '../arsenal/tech-search';
 import { canUse3D } from '@/lib/webgl';
 
@@ -44,12 +45,10 @@ export default function TechSphere({
   reducedMotion,
   className,
 }: TechSphereProps) {
-  const [sphereAvailable, setSphereAvailable] = useState(false);
+  const { t } = useLang();
+  // Decided once per mount: WebGL support and motion preference don't change mid-popup.
+  const [sphereAvailable] = useState(() => !reducedMotion && items.length > 0 && canUse3D());
   const [showList, setShowList] = useState(false);
-
-  useEffect(() => {
-    setSphereAvailable(!reducedMotion && items.length > 0 && canUse3D());
-  }, [reducedMotion, items.length]);
 
   const listItems = items.map(({ name, category, level }) => ({
     name,
@@ -57,54 +56,29 @@ export default function TechSphere({
     years: Math.max(1, Math.round(level)),
   }));
 
-  const shouldShowList = !sphereAvailable || showList;
-
-  const fallback = (
-    <TechSearch
-      items={listItems}
-      selectedName={selectedName}
-      onSelect={onSelect}
-    />
-  );
+  // Without the sphere there is nothing extra to show here: the popup sidebar
+  // already renders the searchable list, so only render the list when the
+  // user explicitly asks for it instead of the sphere.
+  if (!sphereAvailable) return null;
 
   return (
-    <div className={className ?? 'tech-sphere-shell'} style={{ width: '100%', display: 'grid', gap: 12 }}>
-      {/* Screen-reader always gets the list */}
-      <div className="sr-only" aria-live="polite">
-        <TechSearch
-          items={listItems}
-          selectedName={selectedName}
-          onSelect={onSelect}
-        />
+    <div className={className ?? 'tech-sphere-shell'}>
+      <div className="tech-sphere-toolbar">
+        <button
+          type="button"
+          className="tech-sphere-toggle"
+          aria-pressed={showList}
+          onClick={() => setShowList((v) => !v)}
+        >
+          {showList ? t.viewAsSphere : t.viewAsList}
+        </button>
       </div>
-
-      {!shouldShowList && (
-        <div className="tech-sphere-toolbar">
-          <button type="button" className="tech-sphere-toggle" onClick={() => setShowList(true)}>
-            Ver como lista
-          </button>
-        </div>
-      )}
-
-      {shouldShowList ? (
-        <div style={{ width: '100%' }}>
-          {sphereAvailable && (
-            <div className="tech-sphere-toolbar" style={{ marginBottom: 12 }}>
-              <button type="button" className="tech-sphere-toggle" onClick={() => setShowList(false)}>
-                Ver como esfera
-              </button>
-            </div>
-          )}
-          <TechSearch
-            items={listItems}
-            selectedName={selectedName}
-            onSelect={onSelect}
-          />
-        </div>
+      {showList ? (
+        <TechSearch items={listItems} selectedName={selectedName} onSelect={onSelect} />
       ) : (
-        <div aria-hidden="true" className="tech-sphere-surface" style={{ width: '100%', maxWidth: 420, margin: '0 auto' }}>
-          <Suspense fallback={fallback}>
-            <LazyGlobe skills={toGlobeSkills(items)} />
+        <div aria-hidden="true" className="tech-sphere-surface">
+          <Suspense fallback={<div className="tech-sphere-loading" />}>
+            <LazyGlobe skills={toGlobeSkills(items)} onSelect={onSelect} selectedName={selectedName} />
           </Suspense>
         </div>
       )}

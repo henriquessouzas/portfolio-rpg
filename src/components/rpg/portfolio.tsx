@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -49,6 +49,7 @@ import { TechSearch } from './arsenal/tech-search';
 import { roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
 import { useGithubBooks } from '@/hooks/use-github-books';
 import { parseHash, formatHash } from '@/lib/deep-link';
+import { canUse3D } from '@/lib/webgl';
 
 const LazyTechSphere = lazy(() => import('./tech-sphere/tech-sphere'));
 
@@ -88,10 +89,8 @@ function PortfolioInner() {
 
   // ── deep-link: resolve initial screen/room from hash ──────────────────────
   const initialTarget = parseHash(window.location.hash);
-  const initialRoom =
-    initialTarget?.kind === 'room'
-      ? (rooms.find((r) => r.id === initialTarget.id) ?? rooms[0])
-      : rooms[0];
+  const initialRoomId: RoomId =
+    initialTarget?.kind === 'room' ? initialTarget.id : rooms[0].id;
   const initialScreen: Screen =
     initialTarget?.kind === 'room'
       ? 'room'
@@ -100,7 +99,11 @@ function PortfolioInner() {
         : 'castle';
 
   const [screen, setScreen] = useState<Screen>(initialScreen);
-  const [room, setRoom] = useState<Room>(initialRoom);
+  // Store only the id: the Room object is derived from the current language,
+  // so names/descriptions never go stale after a language switch or deep link.
+  const [roomId, setRoomId] = useState<RoomId>(initialRoomId);
+  const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
+  const setRoom = (next: Room) => setRoomId(next.id);
   const [visited, setVisited] = useState<string[]>(
     initialTarget?.kind === 'room' ? [initialTarget.id] : [],
   );
@@ -109,10 +112,12 @@ function PortfolioInner() {
   const [selected, setSelected] = useState<Artifact | null>(null);
   const [selectedTech, setSelectedTech] = useState<string | null>(null);
   const [book, setBook] = useState<Book | null>(null);
-  const [popupAnchor, setPopupAnchor] = useState<{ x: number; y: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  );
+  const [webgl3d] = useState(canUse3D);
   const [castleMode, setCastleMode] = useState<CastleMode>('image');
   const [announcement, setAnnouncement] = useState('');
   const [mapPath, setMapPath] = useState<Point[]>([]);
@@ -123,23 +128,22 @@ function PortfolioInner() {
   const heading = useRef<HTMLHeadingElement>(null);
   const { books: githubBooks, status: githubBooksStatus, user: githubUser } = useGithubBooks();
 
-  // keep room in sync when lang changes
-  useEffect(() => {
-    setRoom((prev) => rooms.find((r) => r.id === prev.id) ?? prev);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
-
-  useEffect(() => {
-    if (visited.length === 5 && !hasSeenAchievement()) {
-      markAchievementSeen();
-      setShowAchievement(true);
-    }
-  }, [visited.length]);
+  function markVisited(id: RoomId) {
+    setVisited((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      if (next.length === rooms.length && !hasSeenAchievement()) {
+        markAchievementSeen();
+        setShowAchievement(true);
+      }
+      return next;
+    });
+  }
+  const closeAchievement = useCallback(() => setShowAchievement(false), []);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setReducedMotion(query.matches);
-    update();
     query.addEventListener('change', update);
     return () => {
       query.removeEventListener('change', update);
@@ -155,14 +159,12 @@ function PortfolioInner() {
     setSelected(null);
     setSelectedTech(null);
     setBook(null);
-    setPopupAnchor(null);
   }
 
   function changeScreen(next: Screen) {
     operation.current++;
     setBook(null);
     setSelected(null);
-    setPopupAnchor(null);
     setBusy(false);
     setTransitioning(false);
     setMapPath([]);
@@ -188,7 +190,6 @@ function PortfolioInner() {
     artifact: Artifact,
     index: number,
     currentRoom = room,
-    anchor: { x: number; y: number } | null = null,
   ) {
     const token = ++operation.current;
     const fixture = roomLayouts[currentRoom.id].find((f) => f.object === index);
@@ -203,7 +204,6 @@ function PortfolioInner() {
     setSelected(null);
     setSelectedTech(null);
     setBook(null);
-    setPopupAnchor(null);
     for (const tile of reducedMotion ? [fixture.approach] : path.slice(1)) {
       if (!reducedMotion) await pause(100);
       if (token !== operation.current) return;
@@ -215,7 +215,6 @@ function PortfolioInner() {
     setSelectedTech(
       artifact.art === 'orb' ? profile.technologies[0]?.name ?? null : null,
     );
-    setPopupAnchor(anchor);
     setBusy(false);
     setAnnouncement(artifact.title);
   }
@@ -244,19 +243,22 @@ function PortfolioInner() {
     setRoom(destination);
     setSelected(null);
     setBook(null);
-    setPopupAnchor(null);
     setRoomPosition(roomEntrance);
     setScreen('room');
     setTransitioning(false);
     setBusy(false);
     setMapPath([]);
     setMapTarget(null);
-    setVisited((prev) => (prev.includes(destination.id) ? prev : [...prev, destination.id]));
+    markVisited(destination.id);
     setAnnouncement(destination.name);
     history.replaceState(null, '', window.location.pathname + formatHash({ kind: 'room', id: destination.id }));
     if (destination.id === 'T') void pickObject(destination.objects[0], 0, destination);
   }
 
+  // Simple mode reads like a CV: story, skills, experiments, education, extras.
+  const simpleOrder = [rooms[1], rooms[3], rooms[4], rooms[0], rooms[2]];
+  // WebGL support never changes during a visit; only the motion preference can.
+  const sphereAvailable = !reducedMotion && webgl3d;
   const techItems = profile.technologies.map((tech) => ({
     name: tech.name,
     category: tech.category,
@@ -283,20 +285,17 @@ function PortfolioInner() {
       if (!target) return;
       if (target.kind === 'castle') { changeScreen('castle'); return; }
       if (target.kind === 'simple') { changeScreen('simple'); return; }
-      const dest = rooms.find((r) => r.id === target.id);
-      if (!dest) return;
       operation.current++;
-      setRoom(dest);
+      setRoomId(target.id);
       setRoomPosition(roomEntrance);
       setSelected(null);
       setBook(null);
-      setPopupAnchor(null);
       setBusy(false);
       setTransitioning(false);
       setMapPath([]);
       setMapTarget(null);
       setScreen('room');
-      setVisited((prev) => (prev.includes(dest.id) ? prev : [...prev, dest.id]));
+      markVisited(target.id);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -349,7 +348,7 @@ function PortfolioInner() {
   return (
     <div className="portfolio-shell">
       <header className="site-header">
-        <a href="/" className="brand" aria-label="Henrique Santos de Souza — início">
+        <a href="/" className="brand" aria-label={t.homeLabel}>
           <Crest />
           <span>
             HENRIQUE<span className="brand-sub">{t.brandSub}</span>
@@ -408,7 +407,7 @@ function PortfolioInner() {
               </span>
               <span>{t.devExplorer}</span>
             </div>
-            <section className="room-directory" aria-label="As cinco salas do castelo">
+            <section className="room-directory" aria-label={t.fiveRoomsLabel}>
               {rooms.map((r, i) => (
                 <div className={`directory-item room-${r.id}`} key={r.id}>
                   <ObjectArt kind={r.objects[0].art} />
@@ -462,6 +461,7 @@ function PortfolioInner() {
                 <div className={`map-world ${transitioning ? 'map-zoom' : ''}`}>
                   <CastleMap
                     names={planNames}
+                    mapCaption={t.mapCaption}
                     activeRoom={rooms.find((r) => r.id === mapTarget)?.id ?? null}
                     focusRoom={focusRoom}
                     visited={visited}
@@ -513,7 +513,7 @@ function PortfolioInner() {
                   </span>
                   <h2>
                     {t.explorationDiary.split('\n').map((line, i) => (
-                      <span key={i}>{line}{i === 0 && <br />}</span>
+                      <span key={i}>{i > 0 && ' '}{line}{i === 0 && <br />}</span>
                     ))}
                   </h2>
                   <div className="exploration-progress">
@@ -525,7 +525,7 @@ function PortfolioInner() {
                     <div
                       className="exploration-progressbar"
                       role="progressbar"
-                      aria-label="Progresso da exploração"
+                      aria-label={t.explorationProgress}
                       aria-valuemin={0}
                       aria-valuemax={5}
                       aria-valuenow={visited.length}
@@ -549,7 +549,7 @@ function PortfolioInner() {
                   <div className="journal-end">
                     <Sparkles size={17} />
                     <span>
-                      {visited.length === 5
+                      {visited.length === rooms.length
                         ? t.allPathsFound
                         : t.eachRoomHolds}
                     </span>
@@ -571,15 +571,14 @@ function PortfolioInner() {
                     position={roomPosition}
                     selected={selected}
                     walking={busy}
-                    onPick={(obj, i, anchor) => void pickObject(obj, i, room, anchor)}
+                    onPick={(obj, i) => void pickObject(obj, i, room)}
                   />
                 </div>
                 {selected && (
                   <Popup
                     title={selected.art === 'letter' ? selected.name : selected.books || selected.art === 'books' ? `${t.shelfPrefix} ${selected.name}` : selected.title}
                     onClose={closePopup}
-                    width={selected.art === 'letter' ? 480 : selected.art === 'orb' ? 720 : selected.books || selected.art === 'books' ? 760 : 560}
-                    initialAnchor={popupAnchor}
+                    width={selected.art === 'letter' ? 480 : selected.art === 'orb' ? (sphereAvailable ? 720 : 520) : selected.books || selected.art === 'books' ? 760 : 560}
                     footer={
                       selected.art === 'books' ? (
                         <span>
@@ -633,20 +632,22 @@ function PortfolioInner() {
                         )}
                       </div>
                     ) : selected.art === 'orb' ? (
-                      <div className="tech-sphere-popup">
-                        <div className="tech-sphere-column">
-                          <Suspense fallback={<TechSearch items={techItems} selectedName={selectedTech ?? undefined} onClose={closePopup} />}>
-                            <LazyTechSphere
-                              items={techItems}
-                              selectedName={selectedTech ?? undefined}
-                              reducedMotion={reducedMotion}
-                              onSelect={(name) => {
-                                setSelectedTech(name);
-                                setAnnouncement(t.techSelected(name));
-                              }}
-                            />
-                          </Suspense>
-                        </div>
+                      <div className={`tech-sphere-popup${sphereAvailable ? '' : ' is-list-only'}`}>
+                        {sphereAvailable && (
+                          <div className="tech-sphere-column">
+                            <Suspense fallback={<div className="tech-sphere-loading" aria-hidden="true" />}>
+                              <LazyTechSphere
+                                items={techItems}
+                                selectedName={selectedTech ?? undefined}
+                                reducedMotion={reducedMotion}
+                                onSelect={(name) => {
+                                  setSelectedTech(name);
+                                  setAnnouncement(t.techSelected(name));
+                                }}
+                              />
+                            </Suspense>
+                          </div>
+                        )}
                         <div className="tech-sphere-column tech-sphere-sidebar">
                           <TechSearch
                             items={techItems}
@@ -666,7 +667,7 @@ function PortfolioInner() {
                                 </div>
                                 <div>
                                   <dt>{t.category}</dt>
-                                  <dd>{activeTech.category}</dd>
+                                  <dd>{t.techCategories[activeTech.category]}</dd>
                                 </div>
                                 <div>
                                   <dt>{t.years}</dt>
@@ -715,12 +716,12 @@ function PortfolioInner() {
                                 <li key={tech.name} className="tech-search-item">
                                   <div className="tech-search-item-header">
                                     <strong>{tech.name}</strong>
-                                    <span>{tech.category}</span>
+                                    <span>{t.techCategories[tech.category]}</span>
                                   </div>
                                   <div
                                     className="tech-search-progress"
                                     role="progressbar"
-                                    aria-label={`${tech.name}: ${value} de 100`}
+                                    aria-label={t.domainPct(tech.name, value)}
                                     aria-valuenow={value}
                                     aria-valuemin={0}
                                     aria-valuemax={100}
@@ -773,14 +774,24 @@ function PortfolioInner() {
               <Crest />
             </div>
             <nav className="simple-nav" aria-label={t.portfolioSections}>
-              {rooms.map((r) => (
-                <a key={r.id} href={`#simple-${r.id}`}>
+              {simpleOrder.map((r) => (
+                <a
+                  key={r.id}
+                  href={`#simple-${r.id}`}
+                  onClick={(event) => {
+                    // Keep #simples in the URL: scroll in place instead of changing the hash.
+                    event.preventDefault();
+                    document
+                      .getElementById(`simple-${r.id}`)
+                      ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+                  }}
+                >
                   {r.name}
                   <ChevronRight size={14} />
                 </a>
               ))}
             </nav>
-            {[rooms[1], rooms[3], rooms[4], rooms[0], rooms[2]].map((r) => (
+            {simpleOrder.map((r) => (
               <section className={`simple-section room-${r.id}`} id={`simple-${r.id}`} key={r.id}>
                 <div className="simple-section-heading">
                   <ObjectArt kind={r.objects[0].art} />
@@ -829,7 +840,7 @@ function PortfolioInner() {
         <a
           href="/design"
           className="site-footer-design-link"
-          aria-label="Design System"
+          aria-label={t.designSystem}
         >
           Design
         </a>
@@ -838,7 +849,7 @@ function PortfolioInner() {
         {announcement}
       </span>
       {showAchievement && (
-        <ExplorerAchievement onClose={() => setShowAchievement(false)} />
+        <ExplorerAchievement onClose={closeAchievement} />
       )}
     </div>
   );

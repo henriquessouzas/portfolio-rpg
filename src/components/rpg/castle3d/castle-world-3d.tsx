@@ -349,15 +349,13 @@ function CameraRig({ entering, reset, reducedMotion }: Pick<Props, 'entering' | 
 }
 
 export default function CastleWorld3D(props: Props) {
-  const [palette, setPalette] = useState<Palette | null>(null);
+  const [palette, setPalette] = useState<Palette>(readPalette);
   useEffect(() => {
-    setPalette(readPalette());
     // Relê as cores quando o tema (classe "dark" em <html>) muda.
     const observer = new MutationObserver(() => setPalette(readPalette()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => observer.disconnect();
   }, []);
-  if (!palette) return null;
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [8, 6.8, 10], fov: 44 }} frameloop={props.reducedMotion ? 'demand' : 'always'} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', props.onFailure, { once: true }); }}>
     <color attach="background" args={[palette.sky]}/>
     <hemisphereLight args={[palette.sky, palette.grass, 1.3]}/>

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { searchTechs, type TechSearchItem } from '@/lib/tech-search';
 import { useLang } from '@/hooks/use-lang';
 
+// Internal (data) category keys; labels come from the dictionary.
 const categories = ['Todas', 'Linguagens', 'Front-end', 'Back-end', 'Dados', 'Ferramentas'] as const;
 
 export function TechSearch({
@@ -16,6 +17,9 @@ export function TechSearch({
   onSelect?: (name: string) => void;
 }) {
   const { t } = useLang();
+  const categoryLabel = (key: string) =>
+    key === 'Todas' ? t.allCategories : ((t.techCategories as Record<string, string>)[key] ?? key);
+  const inputId = useId();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState<(typeof categories)[number]>('Todas');
@@ -61,11 +65,11 @@ export function TechSearch({
 
   return (
     <div className="tech-search-panel">
-      <label htmlFor="tech-search" className="tech-search-label">
+      <label htmlFor={inputId} className="tech-search-label">
         {t.searchTech}
       </label>
       <input
-        id="tech-search"
+        id={inputId}
         ref={inputRef}
         type="search"
         value={query}
@@ -84,7 +88,7 @@ export function TechSearch({
             aria-pressed={category === chip}
             onClick={() => setCategory(chip)}
           >
-            {chip}
+            {categoryLabel(chip)}
           </button>
         ))}
       </div>
@@ -125,7 +129,7 @@ export function TechSearch({
                 >
                   <div className="tech-search-item-header">
                     <strong>{tech.name}</strong>
-                    <span>{tech.category}</span>
+                    <span>{categoryLabel(tech.category)}</span>
                   </div>
                   <div
                     className="tech-search-progress"

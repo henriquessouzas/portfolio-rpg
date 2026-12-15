@@ -2,6 +2,7 @@ import { Button } from '@/components/rpg/ui/button';
 import { roomLayouts, type Fixture } from '@/lib/room-layouts';
 import type { Artifact, Point, Room } from '@/lib/portfolio-data';
 import { Hero, ObjectArt } from './art';
+import { useLang } from '@/hooks/use-lang';
 
 function Furniture({ fixture: f, art }: { fixture: Fixture; art?: string | undefined }) {
   const w = f.w * 48,
@@ -376,12 +377,9 @@ export function RoomScene({
   position: Point;
   selected: Artifact | null;
   walking: boolean;
-  onPick: (
-    a: Artifact,
-    i: number,
-    anchor?: { x: number; y: number } | null,
-  ) => void;
+  onPick: (a: Artifact, i: number) => void;
 }) {
+  const { t } = useLang();
   return (
     <div className={`room-world furnished-room room-${room.id}`}>
       <svg className="furnished-art" viewBox="0 0 960 672" aria-hidden="true" shapeRendering="crispEdges">
@@ -497,13 +495,8 @@ export function RoomScene({
               width: `${(f.w / 20) * 100}%`,
               height: `${(f.h / 14) * 100}%`,
             }}
-            onClick={(event) =>
-              onPick(obj, index, {
-                x: event.clientX,
-                y: event.clientY,
-              })
-            }
-            aria-label={`Explorar ${obj.name}`}
+            onClick={() => onPick(obj, index)}
+            aria-label={t.exploreObject(obj.name)}
           >
             <span className="fixture-label">{obj.name}</span>
             <span className="interaction-diamond" />

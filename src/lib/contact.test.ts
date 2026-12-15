@@ -23,7 +23,7 @@ describe('contact helpers', () => {
   });
 
   it('returns the LinkedIn URL as-is when present', () => {
-    expect(linkedinUrl(baseProfile)).toBe('https://www.linkedin.com/in/henrique-santos/');
+    expect(linkedinUrl(baseProfile)).toBe("https://www.linkedin.com/in/henrique-santos/");
   });
 
   it('encodes accents and line breaks in mailto links', () => {

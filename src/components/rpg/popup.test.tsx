@@ -62,17 +62,19 @@ describe('Popup', () => {
 
   it('moves with arrow keys on the title bar', () => {
     render(
-      <Popup title="Mover" onClose={() => {}} initialAnchor={{ x: 120, y: 150 }}>
+      <Popup title="Mover" onClose={() => {}}>
         <p>Conteúdo</p>
       </Popup>,
     );
 
+    const dialog = screen.getByRole('dialog', { name: 'Mover' });
+    const left = parseFloat(dialog.style.left);
+    const top = parseFloat(dialog.style.top);
     const titleBar = document.querySelector('.popup-titlebar') as HTMLElement;
     fireEvent.keyDown(titleBar, { key: 'ArrowRight' });
 
-    const dialog = screen.getByRole('dialog', { name: 'Mover' });
-    expect(dialog.style.left).toBe('136px');
-    expect(dialog.style.top).toBe('150px');
+    expect(parseFloat(dialog.style.left)).toBeCloseTo(left + 16, 0);
+    expect(parseFloat(dialog.style.top)).toBeCloseTo(top, 0);
   });
 
   it('renders shelf content inside a popup with the shelf title', () => {
