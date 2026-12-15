@@ -586,6 +586,7 @@ function PortfolioInner() {
                     position={roomPosition}
                     selected={selected}
                     walking={busy}
+                    reducedMotion={reducedMotion}
                     onPick={(obj, i) => void pickObject(obj, i, room)}
                   />
                 </div>

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 
+// 24x32 hero, generated from a pixel grid (one char per pixel) and merged into runs.
 export function Hero({ walking = false }: { walking?: boolean }) {
   return (
     <svg
@@ -8,19 +9,31 @@ export function Hero({ walking = false }: { walking?: boolean }) {
       aria-hidden="true"
       shapeRendering="crispEdges"
     >
-      <ellipse cx="12" cy="30" rx="9" ry="2" className="sprite-shadow" />
-      <path d="M6 16h12v11H6zM4 18h3v9H4zM18 18h3v9h-3z" className="fill-ember" />
-      <path d="M7 7h11v11H7z" className="fill-hero-skin" />
-      <path d="M7 13h2v5H7zM16 13h2v5h-2z" className="fill-hero-skin-shade" />
-      <path d="M7 1h11v3H7zM5 3h15v7H5zM4 8h3v6H4zM18 8h3v6h-3z" className="fill-hero-hair" />
-      <path d="M7 18h10v8H7zM6 17h12v3H6z" className="fill-gold" />
-      <path d="M8 26h4v5H7v-3h1zM14 26h4v5h-5v-3h1z" className="fill-hero-boots legs" />
-      <path d="M8 11h4v2H8zM14 11h4v2h-4z" className="fill-hero-eye" />
-      <path d="M9 11h2v2H9zM15 11h2v2h-2z" className="fill-hero-hair" />
-      <path d="M12 14h2v1h-2zM10 16h6v1h-6z" className="fill-hero-skin-shade" />
-      <path d="M5 20h3v5H5zM18 20h3v5h-3z" className="fill-hero-skin" />
-      <path d="M18 15h2v12h-2z" className="fill-steel" />
-      <path d="M16 24h6v2h-6z" className="fill-gold" />
+      <ellipse cx="12" cy="31.5" rx="7" ry="1.5" className="sprite-shadow" />
+      <g className="hero-body">
+        <path d="M8 1h2v1h-2zM11 1h2v1h-2zM14 1h2v1h-2zM7 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM6 3h1v1h-1zM17 3h1v1h-1zM5 4h1v1h-1zM18 4h1v1h-1zM5 5h1v1h-1zM18 5h1v1h-1zM4 6h1v1h-1zM19 6h1v1h-1zM4 7h1v1h-1zM19 7h1v1h-1zM4 8h1v1h-1zM19 8h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM15 9h1v1h-1zM19 9h1v1h-1zM4 10h1v1h-1zM9 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM4 11h1v1h-1zM19 11h1v1h-1zM5 12h1v1h-1zM18 12h1v1h-1zM5 13h1v1h-1zM11 13h2v1h-2zM18 13h1v1h-1zM6 14h1v1h-1zM17 14h1v1h-1zM7 15h2v1h-2zM15 15h2v1h-2zM5 16h2v1h-2zM17 16h2v1h-2zM4 17h1v1h-1zM19 17h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM3 19h1v1h-1zM6 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM3 20h1v1h-1zM6 20h1v1h-1zM17 20h1v1h-1zM20 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM3 22h1v1h-1zM6 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM4 23h2v1h-2zM7 23h1v1h-1zM17 23h1v1h-1zM19 23h2v1h-2zM7 24h1v1h-1zM17 24h1v1h-1z" className="hero-o" />
+        <path d="M8 2h2v1h-2zM11 2h2v1h-2zM14 2h2v1h-2zM9 3h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1z" className="hero-hair-hi" />
+        <path d="M7 3h2v1h-2zM10 3h2v1h-2zM13 3h2v1h-2zM16 3h1v1h-1zM6 4h12v1h-12zM6 5h12v1h-12zM5 6h3v1h-3zM16 6h3v1h-3zM5 7h2v1h-2zM17 7h2v1h-2zM5 8h1v1h-1zM18 8h1v1h-1zM5 9h1v1h-1zM18 9h1v1h-1zM5 10h1v1h-1zM18 10h1v1h-1z" className="fill-hero-hair" />
+        <path d="M8 6h8v1h-8zM7 7h10v1h-10zM6 8h12v1h-12zM6 9h2v1h-2zM10 9h4v1h-4zM16 9h2v1h-2zM6 10h2v1h-2zM10 10h4v1h-4zM16 10h2v1h-2zM6 11h12v1h-12zM6 12h5v1h-5zM13 12h5v1h-5zM6 13h5v1h-5zM13 13h5v1h-5zM8 14h8v1h-8zM10 15h4v1h-4zM11 16h2v1h-2zM4 21h2v1h-2zM18 21h1v1h-1zM4 22h2v1h-2zM18 22h1v1h-1z" className="fill-hero-skin" />
+        <path d="M8 9h1v1h-1zM14 9h1v1h-1zM8 10h1v1h-1zM14 10h1v1h-1z" className="fill-hero-eye" />
+        <path d="M5 11h1v1h-1zM18 11h1v1h-1zM11 12h2v1h-2zM7 14h1v1h-1zM16 14h1v1h-1zM9 15h1v1h-1zM14 15h1v1h-1zM19 21h1v1h-1zM19 22h1v1h-1z" className="fill-hero-skin-shade" />
+        <path d="M7 16h4v1h-4zM13 16h4v1h-4zM5 17h6v1h-6zM13 17h5v1h-5zM4 18h2v1h-2zM7 18h4v1h-4zM13 18h4v1h-4zM4 19h2v1h-2zM7 19h10v1h-10zM4 20h2v1h-2zM7 20h9v1h-9zM7 22h4v1h-4zM13 22h3v1h-3zM9 23h6v1h-6zM9 24h6v1h-6z" className="hero-tunic" />
+        <path d="M11 17h2v1h-2zM11 18h2v1h-2zM7 21h10v1h-10zM11 22h2v1h-2z" className="fill-gold" />
+        <path d="M18 17h1v1h-1zM18 18h2v1h-2zM18 19h2v1h-2zM16 20h1v1h-1zM18 20h2v1h-2zM16 22h1v1h-1zM8 23h1v1h-1zM15 23h2v1h-2zM8 24h1v1h-1zM15 24h2v1h-2z" className="hero-tunic-shade" />
+      </g>
+      <g className="hero-leg hero-leg-l">
+        <path d="M7 25h1v1h-1zM7 26h1v1h-1zM11 26h1v1h-1zM7 27h1v1h-1zM11 27h1v1h-1zM7 28h1v1h-1zM10 28h1v1h-1zM6 29h1v1h-1zM10 29h1v1h-1zM6 30h1v1h-1zM10 30h1v1h-1zM6 31h5v1h-5z" className="hero-o" />
+        <path d="M8 25h4v1h-4zM8 26h3v1h-3zM8 27h3v1h-3zM8 28h2v1h-2z" className="hero-pants" />
+        <path d="M7 29h3v1h-3zM7 30h2v1h-2z" className="fill-hero-boots" />
+        <path d="M9 30h1v1h-1z" className="hero-boot-hi" />
+      </g>
+      <g className="hero-leg hero-leg-r">
+        <path d="M12 25h4v1h-4zM13 26h3v1h-3zM13 27h3v1h-3zM14 28h2v1h-2z" className="hero-pants" />
+        <path d="M16 25h1v1h-1zM16 26h1v1h-1zM16 27h1v1h-1zM16 28h1v1h-1z" className="hero-pants-shade" />
+        <path d="M17 25h1v1h-1zM12 26h1v1h-1zM17 26h1v1h-1zM12 27h1v1h-1zM17 27h1v1h-1zM13 28h1v1h-1zM17 28h1v1h-1zM13 29h1v1h-1zM17 29h1v1h-1zM13 30h1v1h-1zM17 30h1v1h-1zM13 31h5v1h-5z" className="hero-o" />
+        <path d="M14 29h3v1h-3zM14 30h2v1h-2z" className="fill-hero-boots" />
+        <path d="M16 30h1v1h-1z" className="hero-boot-hi" />
+      </g>
     </svg>
   );
 }
