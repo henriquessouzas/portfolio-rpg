@@ -4193,6 +4193,23 @@ html {
   }
 }
 
+/* small phones: the header row was 12px wider than the screen */
+@media (max-width: 420px) {
+  .site-header {
+    padding-inline: 14px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .header-actions .pixel-button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .rooms-menu-trigger {
+    padding-inline: 10px;
+  }
+}
+
 /* exploration journal entries double as travel shortcuts */
 .log-travel {
   display: flex;
