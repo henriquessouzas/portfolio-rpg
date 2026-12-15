@@ -1558,6 +1558,25 @@ progress::-webkit-progress-value {
 .fixture-selected .fixture-label {
   opacity: 1;
 }
+/* shelves look alike, so their subject stays visible as a small plaque */
+.fixture-label-pinned {
+  opacity: 1;
+  bottom: -11px;
+  font: 9px/1.4 var(--font-pixel);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f1d27a;
+  background: #2b2312;
+  border-color: var(--gold);
+  padding: 3px 7px;
+  z-index: 4;
+}
+.fixture-hit:hover .fixture-label-pinned,
+.fixture-hit:focus-visible .fixture-label-pinned,
+.fixture-selected .fixture-label-pinned {
+  background: var(--gold);
+  color: #1a1724;
+}
 .interaction-diamond {
   position: absolute;
   width: 7px;
@@ -2002,6 +2021,12 @@ progress::-webkit-progress-value {
   .fixture-label {
     font-size: 12px;
     padding: 4px;
+  }
+  .fixture-label.fixture-label-pinned {
+    font-size: 6px;
+    letter-spacing: 0;
+    padding: 2px 3px;
+    bottom: -8px;
   }
   .interaction-diamond {
     width: 5px;

@@ -102,7 +102,7 @@ export function RoomScene({
             onClick={() => onPick(obj, index)}
             aria-label={t.exploreObject(obj.name)}
           >
-            <span className="fixture-label">{obj.name}</span>
+            <span className={`fixture-label ${f.kind === 'shelf' ? 'fixture-label-pinned' : ''}`}>{obj.name}</span>
             <span className="interaction-diamond" />
           </Button>
         );
