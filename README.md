@@ -7,7 +7,10 @@ Portfólio interativo em formato de RPG de castelo, com uma jornada por cinco sa
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white)
 
-![Tela inicial do castelo](src/assets/castle.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/castelo-escuro.jpg">
+  <img src="docs/castelo-claro.jpg" alt="Tela inicial do portfólio, com o castelo em 3D">
+</picture>
 
 ---
 
@@ -90,6 +93,7 @@ portfolio-rpg/
 ├── reference/
 │   ├── Design system_ Portfólio RPG.html
 │   └── Portfólio RPG_ user flow e wireframes.html
+├── docs/                       # capturas de tela usadas neste README
 ├── public/
 │   ├── icons.svg
 │   ├── favicon.svg
