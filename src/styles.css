@@ -165,8 +165,8 @@
   font: 11px/1.8 var(--font-pixel);
 }
 .crest {
-  width: 36px;
-  height: 40px;
+  width: 40px;
+  height: 48px;
   flex-shrink: 0;
 }
 .brand-sub {
@@ -481,7 +481,7 @@
 }
 .site-footer .crest {
   width: 18px;
-  height: 22px;
+  height: 18px;
 }
 .site-footer > span:last-child > span {
   margin-left: 12px;
@@ -1478,8 +1478,8 @@ progress::-webkit-progress-value {
   font-size: 17px;
 }
 .simple-screen .game-heading .crest {
-  width: 70px;
-  height: 80px;
+  width: 75px;
+  height: 90px;
 }
 @keyframes flame {
   50% {
@@ -1681,8 +1681,8 @@ progress::-webkit-progress-value {
     font-size: 12px;
   }
   .brand .crest {
-    width: 28px;
-    height: 33px;
+    width: 30px;
+    height: 36px;
   }
   .pixel-button {
     font-size: 7px;
