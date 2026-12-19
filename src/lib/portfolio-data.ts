@@ -21,7 +21,8 @@ export type TechnologyCategory = (typeof technologyCategories)[number];
 
 export type Project = {
   name: string;
-  status: 'in-development' | 'published';
+  /** Shown as tags, in this order. */
+  status: ('in-development' | 'published')[];
   description: string;
   technologies?: string[];
   contribution?: string;
@@ -419,7 +420,7 @@ const roomsEn: [Room, Room, Room, Room, Room] = [
         art: 'potion',
         project: {
           name: 'Invada o Castelo',
-          status: 'published',
+          status: ['published', 'in-development'],
           description:
             'An educational site, in Portuguese, where you attack a castle that is vulnerable on purpose, learn why it worked and watch the same attack fail after the fix. The SQL injection gate is ready, and three more are under construction.',
           technologies: ['React', 'TypeScript', 'Vite', 'SQLite (sql.js)', 'Vitest'],
@@ -439,7 +440,7 @@ const roomsEn: [Room, Room, Room, Room, Room] = [
         art: 'flask',
         project: {
           name: 'Aurora',
-          status: 'in-development',
+          status: ['in-development'],
           description:
             'Aurora is a game I am developing with friends. It is at an early stage, and the repository is private for now.',
         },
@@ -693,7 +694,7 @@ export const rooms: [Room, Room, Room, Room, Room] = [
         art: 'potion',
         project: {
           name: 'Invada o Castelo',
-          status: 'published',
+          status: ['published', 'in-development'],
           description:
             'Site educativo em que você ataca um castelo vulnerável de propósito, entende a falha e vê o mesmo ataque falhar depois da correção. O portão de injeção de SQL está pronto, e outros três estão em construção.',
           technologies: ['React', 'TypeScript', 'Vite', 'SQLite (sql.js)', 'Vitest'],
@@ -713,7 +714,7 @@ export const rooms: [Room, Room, Room, Room, Room] = [
         art: 'flask',
         project: {
           name: 'Aurora',
-          status: 'in-development',
+          status: ['in-development'],
           description:
             'Aurora é um jogo que estou desenvolvendo com amigos. O projeto está no início, e o repositório é privado por enquanto.',
         },

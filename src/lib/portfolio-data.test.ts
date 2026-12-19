@@ -91,7 +91,7 @@ describe('castle pathfinding', () => {
     ['en', 'Aurora is a game'],
   ] as const)('describes Aurora without linking to its private repository (%s)', (lang, text) => {
     const project = findProject(lang, 'Aurora');
-    expect(project?.status).toBe('in-development');
+    expect(project?.status).toEqual(['in-development']);
     expect(project?.description).toContain(text);
     expect(project?.codeUrl).toBeUndefined();
     expect(project?.demoUrl).toBeUndefined();
@@ -99,7 +99,7 @@ describe('castle pathfinding', () => {
 
   it.each(['pt', 'en'] as const)('links Invada o Castelo to its site and code (%s)', (lang) => {
     expect(findProject(lang, 'Invada o Castelo')).toMatchObject({
-      status: 'published',
+      status: ['published', 'in-development'],
       demoUrl: 'https://invada-o-castelo.vercel.app',
       codeUrl: 'https://github.com/henriquessouzas/invada-o-castelo',
     });

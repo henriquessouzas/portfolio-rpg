@@ -12,9 +12,13 @@ export function ProjectCard({ project }: { project: Project }) {
     <section className="project-card" aria-labelledby={titleId}>
       <div className="project-card-header">
         <h4 id={titleId}>{name}</h4>
-        <span className="project-status" data-status={status}>
-          {t.projectStatus[status]}
-        </span>
+        <div className="project-statuses">
+          {status.map((item) => (
+            <span key={item} className="project-status" data-status={item}>
+              {t.projectStatus[item]}
+            </span>
+          ))}
+        </div>
       </div>
       {image ? <img src={image.src} alt={image.alt} loading="lazy" /> : null}
       <p>{description}</p>

@@ -4640,6 +4640,11 @@ button.book-link {
   padding: 0;
   list-style: none;
 }
+.project-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .project-status {
   padding: 4px 10px;
   border: 2px solid var(--outline);

@@ -6,7 +6,7 @@ import { ProjectCard } from './project-card';
 
 afterEach(cleanup);
 
-const minimal: Project = { name: 'Projeto', status: 'in-development', description: 'Um texto.' };
+const minimal: Project = { name: 'Projeto', status: ['in-development'], description: 'Um texto.' };
 
 describe('ProjectCard', () => {
   it('leaves out every optional field without content', () => {
@@ -24,7 +24,7 @@ describe('ProjectCard', () => {
       <ProjectCard
         project={{
           ...minimal,
-          status: 'published',
+          status: ['published', 'in-development'],
           technologies: ['TypeScript'],
           contribution: 'Minha parte.',
           image: { src: '/tela.png', alt: 'Tela inicial' },
@@ -34,6 +34,7 @@ describe('ProjectCard', () => {
       />,
     );
     expect(screen.getByText('Publicado')).toBeTruthy();
+    expect(screen.getByText('Em desenvolvimento')).toBeTruthy();
     expect(screen.getByText('TypeScript')).toBeTruthy();
     expect(screen.getByText('Minha parte.')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Tela inicial' })).toBeTruthy();
