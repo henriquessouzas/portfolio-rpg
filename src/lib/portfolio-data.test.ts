@@ -11,6 +11,11 @@ import {
   rooms,
 } from './portfolio-data';
 
+const findProject = (lang: 'pt' | 'en', name: string) =>
+  getRooms(lang)
+    .flatMap((room) => room.objects)
+    .find((obj) => obj.project?.name === name)?.project;
+
 describe('castle pathfinding', () => {
   it('reaches every room from the entrance without crossing walls', () => {
     for (const room of rooms) {
@@ -71,16 +76,32 @@ describe('castle pathfinding', () => {
   });
 
   it.each([
-    ['pt', 'Poção verde', 'Aurora é um jogo'],
-    ['en', 'Green Potion', 'Aurora is a game'],
-  ] as const)('shows Aurora only on the green potion (%s)', (lang, potion, text) => {
+    ['pt', 'Poção azul', 'Poção verde'],
+    ['en', 'Blue Potion', 'Green Potion'],
+  ] as const)('shows each project only on its own potion (%s)', (lang, blue, green) => {
     const withProject = getRooms(lang).flatMap((room) => room.objects.filter((obj) => obj.project));
-    expect(withProject.map((obj) => obj.name)).toEqual([potion]);
-    const project = withProject[0]?.project;
-    expect(project).toMatchObject({ name: 'Aurora', status: 'in-development' });
+    expect(withProject.map((obj) => [obj.name, obj.project?.name])).toEqual([
+      [blue, 'Invada o Castelo'],
+      [green, 'Aurora'],
+    ]);
+  });
+
+  it.each([
+    ['pt', 'Aurora é um jogo'],
+    ['en', 'Aurora is a game'],
+  ] as const)('describes Aurora without linking to its private repository (%s)', (lang, text) => {
+    const project = findProject(lang, 'Aurora');
+    expect(project?.status).toBe('in-development');
     expect(project?.description).toContain(text);
-    // the repository is private: nothing may link to it
     expect(project?.codeUrl).toBeUndefined();
     expect(project?.demoUrl).toBeUndefined();
+  });
+
+  it.each(['pt', 'en'] as const)('links Invada o Castelo to its site and code (%s)', (lang) => {
+    expect(findProject(lang, 'Invada o Castelo')).toMatchObject({
+      status: 'published',
+      demoUrl: 'https://invada-o-castelo.vercel.app',
+      codeUrl: 'https://github.com/henriquessouzas/invada-o-castelo',
+    });
   });
 });
