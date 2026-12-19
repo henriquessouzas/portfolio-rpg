@@ -1,4 +1,5 @@
-import { ObjectArt, Hero, Crest } from '@/components/rpg/art';
+import { ObjectArt, Hero } from '@/components/rpg/art';
+import { Crest } from '@/components/rpg/crest';
 import { Button } from '@/components/rpg/ui/button';
 import { ThemeToggle } from '@/components/rpg/theme-toggle';
 import { LangToggle } from '@/components/rpg/lang-toggle';
@@ -323,9 +324,9 @@ export default function DesignPage() {
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ fontSize: 11, color: 'var(--muted-foreground)', fontFamily: 'var(--font-sans)' }}>Crest — footer (18px)</div>
+              <div style={{ fontSize: 11, color: 'var(--muted-foreground)', fontFamily: 'var(--font-sans)' }}>Crest — small (footer, favicon)</div>
               <div style={{ width: 48, height: 48, display: 'grid', placeItems: 'center', background: 'var(--surface)', border: '2px solid var(--outline)' }}>
-                <Crest style={{ width: 18, height: 22 }} />
+                <Crest small style={{ width: 18, height: 18 }} />
               </div>
             </div>
           </Row>

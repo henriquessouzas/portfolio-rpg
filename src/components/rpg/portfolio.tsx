@@ -37,7 +37,8 @@ import {
   sampleRoute,
   type PlanRoomId,
 } from '@/lib/castle-plan';
-import { Crest, Hero, ObjectArt } from './art';
+import { Hero, ObjectArt } from './art';
+import { Crest } from './crest';
 import { CastleView, type CastleMode } from './castle3d/castle-view';
 import { RoomScene } from './room-scene';
 import { CastleMap } from './map/castle-map';
@@ -1153,7 +1154,7 @@ function PortfolioInner() {
       </main>
       <footer className="site-footer" data-reveal>
         <span>
-          <Crest /> {t.madeOf}
+          <Crest small /> {t.madeOf}
         </span>
         <span>
           HENRIQUE SANTOS DE SOUZA <span>{t.copyright}</span>
