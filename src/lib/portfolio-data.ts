@@ -19,6 +19,17 @@ export type Book = {
 export const technologyCategories = ['Linguagens', 'Front-end', 'Back-end', 'Dados', 'Ferramentas'] as const;
 export type TechnologyCategory = (typeof technologyCategories)[number];
 
+export type Project = {
+  name: string;
+  status: 'in-development' | 'published';
+  description: string;
+  technologies?: string[];
+  contribution?: string;
+  image?: { src: string; alt: string };
+  demoUrl?: string;
+  codeUrl?: string;
+};
+
 export type Artifact = {
   name: string;
   title: string;
@@ -30,6 +41,7 @@ export type Artifact = {
   items?: string[];
   links?: { label: string; url: string; download?: boolean }[];
   books?: Book[];
+  project?: Project;
 };
 export type Room = {
   id: RoomId;
