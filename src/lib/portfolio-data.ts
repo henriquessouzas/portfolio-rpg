@@ -417,6 +417,19 @@ const roomsEn: [Room, Room, Room, Room, Room] = [
         description: 'I am interested in cybersecurity and understanding how to protect systems and applications.',
         tags: ['Interests'],
         art: 'potion',
+        project: {
+          name: 'Invada o Castelo',
+          status: 'published',
+          description:
+            'An educational site, in Portuguese, where you attack a castle that is vulnerable on purpose, learn why it worked and watch the same attack fail after the fix. The SQL injection gate is ready, and three more are under construction.',
+          technologies: ['React', 'TypeScript', 'Vite', 'SQLite (sql.js)', 'Vitest'],
+          image: {
+            src: '/projetos/invada-o-castelo.webp',
+            alt: 'Pixel art castle at night, behind a wall with four gates.',
+          },
+          demoUrl: 'https://invada-o-castelo.vercel.app',
+          codeUrl: 'https://github.com/henriquessouzas/invada-o-castelo',
+        },
       },
       {
         name: 'Green Potion',
@@ -678,6 +691,19 @@ export const rooms: [Room, Room, Room, Room, Room] = [
         description: 'Tenho interesse em cibersegurança e em entender como proteger sistemas e aplicações.',
         tags: ['Interesses'],
         art: 'potion',
+        project: {
+          name: 'Invada o Castelo',
+          status: 'published',
+          description:
+            'Site educativo em que você ataca um castelo vulnerável de propósito, entende a falha e vê o mesmo ataque falhar depois da correção. O portão de injeção de SQL está pronto, e outros três estão em construção.',
+          technologies: ['React', 'TypeScript', 'Vite', 'SQLite (sql.js)', 'Vitest'],
+          image: {
+            src: '/projetos/invada-o-castelo.webp',
+            alt: 'Castelo em pixel art à noite, atrás de uma muralha com quatro portões.',
+          },
+          demoUrl: 'https://invada-o-castelo.vercel.app',
+          codeUrl: 'https://github.com/henriquessouzas/invada-o-castelo',
+        },
       },
       {
         name: 'Poção verde',
