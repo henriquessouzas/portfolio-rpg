@@ -96,7 +96,7 @@ portfolio-rpg/
 ├── docs/                       # capturas de tela usadas neste README
 ├── public/
 │   ├── icons.svg
-│   ├── favicon.svg
+│   ├── favicon.svg             # brasão na aba (favicon-48.png e apple-touch-icon.png: outros tamanhos)
 │   └── models/
 │       └── castle-3d/          # GLBs: towers, walls, gate, trees, rocks
 ├── scripts/
@@ -132,7 +132,8 @@ portfolio-rpg/
     │       │   └── SkillsGlobeAdapter.tsx   # Adapter para biblioteca de globo
     │       ├── ui/
     │       │   └── button.tsx               # Button com CVA (pixel/parchment/…)
-    │       ├── art.tsx                      # Hero, ObjectArt (20+ ícones), Crest
+    │       ├── art.tsx                      # Hero, ObjectArt (20+ ícones)
+    │       ├── crest.tsx                    # Brasão do site
     │       ├── explorer-achievement.tsx     # Toast de conquista
     │       ├── hud.tsx                      # HUD de salas visitadas
     │       ├── lang-toggle.tsx              # Botão PT/EN
