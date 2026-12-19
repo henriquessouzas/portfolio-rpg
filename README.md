@@ -2,15 +2,18 @@
 
 Portfólio interativo em formato de RPG de castelo, com uma jornada por cinco salas que apresentam formação, habilidades, projetos, certificações e contato profissional.
 
+[![Abrir o portfólio](https://img.shields.io/badge/abrir-portf%C3%B3lio-6A0DAD)](https://henriquesouza.vercel.app/)
+![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white)
+
 ![Tela inicial do castelo](src/assets/castle.jpg)
 
 ---
 
 ## Demo
 
-```
-https://henriquesouza.vercel.app/
-```
+**[henriquesouza.vercel.app](https://henriquesouza.vercel.app/)**
 
 ---
 
