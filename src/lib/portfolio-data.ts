@@ -110,7 +110,7 @@ export const profile: Profile = {
     pt: cvFiles['/curriculo/Curriculo_Henrique_Santos_de_Souza.docx'] ?? '/curriculo/Curriculo_Henrique_Santos_de_Souza.docx',
     en: cvFiles['/curriculo/Henrique_Santos_de_Souza_Resume_EN.docx'] ?? '/curriculo/Henrique_Santos_de_Souza_Resume_EN.docx',
   },
-  githubFeatured: ['portfolio-rpg', 'stanley-spider', 'Books_spider', 'Api-Clima'],
+  githubFeatured: ['portfolio-rpg', 'stanley-spider', 'books-spider', 'api-clima'],
   githubExclude: ['henriquessouzas'],
   githubOverrides: {},
   technologies: [
