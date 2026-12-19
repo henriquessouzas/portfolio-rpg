@@ -6,6 +6,7 @@ import {
   certificateBooks,
   entrance,
   findPath,
+  getRooms,
   profile,
   rooms,
 } from './portfolio-data';
@@ -67,5 +68,19 @@ describe('castle pathfinding', () => {
       expect.arrayContaining(['Linguagens', 'Front-end', 'Back-end', 'Dados', 'Ferramentas']),
     );
     expect(profile.technologies.some((tech) => tech.category === 'Front-end' && tech.name === 'React')).toBe(true);
+  });
+
+  it.each([
+    ['pt', 'Poção verde', 'Aurora é um jogo'],
+    ['en', 'Green Potion', 'Aurora is a game'],
+  ] as const)('shows Aurora only on the green potion (%s)', (lang, potion, text) => {
+    const withProject = getRooms(lang).flatMap((room) => room.objects.filter((obj) => obj.project));
+    expect(withProject.map((obj) => obj.name)).toEqual([potion]);
+    const project = withProject[0]?.project;
+    expect(project).toMatchObject({ name: 'Aurora', status: 'in-development' });
+    expect(project?.description).toContain(text);
+    // the repository is private: nothing may link to it
+    expect(project?.codeUrl).toBeUndefined();
+    expect(project?.demoUrl).toBeUndefined();
   });
 });

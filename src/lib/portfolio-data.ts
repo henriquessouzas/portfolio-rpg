@@ -19,6 +19,17 @@ export type Book = {
 export const technologyCategories = ['Linguagens', 'Front-end', 'Back-end', 'Dados', 'Ferramentas'] as const;
 export type TechnologyCategory = (typeof technologyCategories)[number];
 
+export type Project = {
+  name: string;
+  status: 'in-development' | 'published';
+  description: string;
+  technologies?: string[];
+  contribution?: string;
+  image?: { src: string; alt: string };
+  demoUrl?: string;
+  codeUrl?: string;
+};
+
 export type Artifact = {
   name: string;
   title: string;
@@ -30,6 +41,7 @@ export type Artifact = {
   items?: string[];
   links?: { label: string; url: string; download?: boolean }[];
   books?: Book[];
+  project?: Project;
 };
 export type Room = {
   id: RoomId;
@@ -412,6 +424,12 @@ const roomsEn: [Room, Room, Room, Room, Room] = [
         description: 'I am interested in game development and creating my own projects. I use Godot.',
         tags: ['Interests'],
         art: 'flask',
+        project: {
+          name: 'Aurora',
+          status: 'in-development',
+          description:
+            'Aurora is a game I am developing with friends. It is at an early stage, and the repository is private for now.',
+        },
       },
       {
         name: 'Cauldron',
@@ -667,6 +685,12 @@ export const rooms: [Room, Room, Room, Room, Room] = [
         description: 'Tenho interesse em desenvolvimento de jogos e na criação de projetos próprios. Uso o Godot.',
         tags: ['Interesses'],
         art: 'flask',
+        project: {
+          name: 'Aurora',
+          status: 'in-development',
+          description:
+            'Aurora é um jogo que estou desenvolvendo com amigos. O projeto está no início, e o repositório é privado por enquanto.',
+        },
       },
       {
         name: 'Caldeirão',

@@ -48,6 +48,7 @@ import { LangProvider, useLang } from '@/hooks/use-lang';
 import { ExplorerAchievement, hasSeenAchievement, markAchievementSeen } from './explorer-achievement';
 import { TypewriterDescription } from './typewriter-description';
 import { Popup } from './popup';
+import { ProjectCard } from './project-card';
 import { Messenger } from './messenger';
 import { TechSearch } from './arsenal/tech-search';
 import { fixtureInReach, isRoomWalkable, roomEntrance, roomGrid, roomLayouts } from '@/lib/room-layouts';
@@ -1058,6 +1059,7 @@ function PortfolioInner() {
                             <span key={tag}>{tag}</span>
                           ))}
                         </div>
+                        {selected.project ? <ProjectCard project={selected.project} /> : null}
                       </div>
                     )}
                   </Popup>
