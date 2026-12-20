@@ -451,6 +451,14 @@ const roomsEn: [Room, Room, Room, Room, Room] = [
         description: 'I enjoy exploring process automation and practical applications of artificial intelligence.',
         tags: ['Interests'],
         art: 'cauldron',
+        project: {
+          name: 'Alquimista',
+          status: ['in-development'],
+          description:
+            'A system that receives receipts, checks the extracted data with testable rules and sends doubtful cases to a person. The API and the rules already work with fictional receipts. Reading documents with AI is the next step.',
+          technologies: ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'pytest'],
+          codeUrl: 'https://github.com/henriquessouzas/alquimista',
+        },
       },
     ],
   },
@@ -725,6 +733,14 @@ export const rooms: [Room, Room, Room, Room, Room] = [
         description: 'Gosto de explorar automação de processos e aplicações práticas de inteligência artificial.',
         tags: ['Interesses'],
         art: 'cauldron',
+        project: {
+          name: 'Alquimista',
+          status: ['in-development'],
+          description:
+            'Sistema que recebe recibos, confere os dados extraídos com regras testáveis e separa os casos duvidosos para uma pessoa. A API e as regras já funcionam com recibos fictícios. A leitura com IA é a próxima etapa.',
+          technologies: ['Python', 'FastAPI', 'PostgreSQL', 'Docker', 'pytest'],
+          codeUrl: 'https://github.com/henriquessouzas/alquimista',
+        },
       },
     ],
   },
