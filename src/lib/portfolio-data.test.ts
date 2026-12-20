@@ -76,13 +76,14 @@ describe('castle pathfinding', () => {
   });
 
   it.each([
-    ['pt', 'Poção azul', 'Poção verde'],
-    ['en', 'Blue Potion', 'Green Potion'],
-  ] as const)('shows each project only on its own potion (%s)', (lang, blue, green) => {
+    ['pt', 'Poção azul', 'Poção verde', 'Caldeirão'],
+    ['en', 'Blue Potion', 'Green Potion', 'Cauldron'],
+  ] as const)('shows each project only on its own laboratory object (%s)', (lang, blue, green, cauldron) => {
     const withProject = getRooms(lang).flatMap((room) => room.objects.filter((obj) => obj.project));
     expect(withProject.map((obj) => [obj.name, obj.project?.name])).toEqual([
       [blue, 'Invada o Castelo'],
       [green, 'Aurora'],
+      [cauldron, 'Alquimista'],
     ]);
   });
 
@@ -103,5 +104,12 @@ describe('castle pathfinding', () => {
       demoUrl: 'https://invada-o-castelo.vercel.app',
       codeUrl: 'https://github.com/henriquessouzas/invada-o-castelo',
     });
+  });
+
+  it.each(['pt', 'en'] as const)('links Alquimista to its code while it has no demo (%s)', (lang) => {
+    const project = findProject(lang, 'Alquimista');
+    expect(project?.status).toEqual(['in-development']);
+    expect(project?.codeUrl).toBe('https://github.com/henriquessouzas/alquimista');
+    expect(project?.demoUrl).toBeUndefined();
   });
 });
